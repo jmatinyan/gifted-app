@@ -131,6 +131,8 @@ enum GiftOptions {
     static let vibeRowOne = ["Cozy", "Trendy", "Y2K", "Preppy", "Cheerful", "Romantic", "Funny", "Traditional", "Minimal"]
     static let vibeRowTwo = ["Serious", "Professional", "Sentimental", "Vintage", "Artsy", "Luxe", "Outdoorsy", "Self-care", "Techy"]
 
+    static var vibes: [String] { vibeRowOne + vibeRowTwo }
+
     static let maxVibes = 3
     static let budgetRange = 10.0...1000.0
     static let budgetStep = 5.0

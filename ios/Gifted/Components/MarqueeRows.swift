@@ -1,0 +1,155 @@
+import SwiftUI
+
+/// Rows of choices that drift sideways on their own and loop forever.
+/// Each row drifts at its own pace and direction. Dragging sideways on any row
+/// moves every row together, and the drift picks up again when you let go.
+struct MarqueeRows<Item: Hashable, Cell: View>: View {
+    let rows: [[Item]]
+    /// Points per second for each row. A minus sign drifts to the left.
+    let speeds: [CGFloat]
+    let spacing: CGFloat
+    let rowSpacing: CGFloat
+    let rowHeight: CGFloat
+    let cell: (Item) -> Cell
+    let onTap: (Item) -> Void
+
+    init(
+        rows: [[Item]],
+        speeds: [CGFloat] = [14, -11, 17],
+        spacing: CGFloat = 8,
+        rowSpacing: CGFloat = 10,
+        rowHeight: CGFloat = 40,
+        @ViewBuilder cell: @escaping (Item) -> Cell,
+        onTap: @escaping (Item) -> Void
+    ) {
+        self.rows = rows
+        self.speeds = speeds
+        self.spacing = spacing
+        self.rowSpacing = rowSpacing
+        self.rowHeight = rowHeight
+        self.cell = cell
+        self.onTap = onTap
+    }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @State private var start = Date.now
+    @State private var pausedTotal: TimeInterval = 0
+    @State private var pausedSince: Date?
+    @State private var dragOffset: CGFloat = 0
+    @State private var liveDrag: CGFloat = 0
+    @State private var axis: Axis?
+    @State private var widths: [Int: CGFloat] = [:]
+    @GestureState private var touching = false
+
+    /// Copies of each row laid end to end, so there is never a gap on screen.
+    private let copies = 4
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion || pausedSince != nil)) { context in
+            let time = self.elapsed(at: context.date)
+            VStack(spacing: rowSpacing) {
+                ForEach(rows.indices, id: \.self) { index in
+                    row(index, shift: drift(index) * time + phase(index) + dragOffset + liveDrag)
+                }
+            }
+        }
+        .simultaneousGesture(drag)
+        .onChange(of: touching) { _, isTouching in
+            if !isTouching { finishDrag() }
+        }
+    }
+
+    // MARK: Rows
+
+    private func row(_ index: Int, shift: CGFloat) -> some View {
+        let width = widths[index] ?? 0
+        let x = width > 0 ? -width + positiveRemainder(shift, width) : 0
+        return HStack(spacing: 0) {
+            ForEach(0..<copies, id: \.self) { copy in
+                strip(rows[index])
+                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+                        if copy == 1 { widths[index] = newWidth }
+                    }
+                    // VoiceOver reads one copy of each row.
+                    .accessibilityHidden(copy != 1)
+            }
+        }
+        .fixedSize()
+        .offset(x: x)
+        .transaction { $0.animation = nil }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(height: rowHeight + 2)
+        .clipped()
+    }
+
+    private func strip(_ items: [Item]) -> some View {
+        HStack(spacing: spacing) {
+            ForEach(items, id: \.self) { item in
+                cell(item)
+                    .onTapGesture { onTap(item) }
+                    .accessibilityAddTraits(.isButton)
+            }
+        }
+        .padding(.trailing, spacing)
+    }
+
+    // MARK: Motion
+
+    private func drift(_ index: Int) -> CGFloat {
+        reduceMotion ? 0 : speeds[index % speeds.count]
+    }
+
+    /// Starts each row at a different spot so the rows don't line up.
+    private func phase(_ index: Int) -> CGFloat {
+        CGFloat(index) * -47
+    }
+
+    private func elapsed(at date: Date) -> TimeInterval {
+        let now = pausedSince ?? date
+        return max(0, now.timeIntervalSince(start) - pausedTotal)
+    }
+
+    private var drag: some Gesture {
+        DragGesture(minimumDistance: 8)
+            .updating($touching) { _, state, _ in state = true }
+            .onChanged { value in
+                if axis == nil {
+                    let sideways = abs(value.translation.width) > abs(value.translation.height)
+                    axis = sideways ? .horizontal : .vertical
+                    if sideways { pausedSince = .now }
+                }
+                guard axis == .horizontal else { return }
+                liveDrag = value.translation.width
+            }
+            .onEnded { value in
+                if axis == .horizontal { liveDrag = value.translation.width }
+                finishDrag()
+            }
+    }
+
+    /// Keeps where the drag left the rows and lets them drift again.
+    private func finishDrag() {
+        dragOffset += liveDrag
+        liveDrag = 0
+        if let since = pausedSince {
+            pausedTotal += Date.now.timeIntervalSince(since)
+            pausedSince = nil
+        }
+        axis = nil
+    }
+
+    private func positiveRemainder(_ value: CGFloat, _ divisor: CGFloat) -> CGFloat {
+        let r = value.truncatingRemainder(dividingBy: divisor)
+        return r < 0 ? r + divisor : r
+    }
+}
+
+extension Array {
+    /// Splits the list into a number of rows of near-equal length, in order.
+    func rows(_ count: Int) -> [[Element]] {
+        guard count > 0, !isEmpty else { return [self] }
+        let size = Int((Double(self.count) / Double(count)).rounded(.up))
+        return stride(from: 0, to: self.count, by: size).map { Array(self[$0..<Swift.min($0 + size, self.count)]) }
+    }
+}

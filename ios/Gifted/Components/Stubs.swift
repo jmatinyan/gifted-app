@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The ticket-stub pill used for every choice on the Ask screen.
+/// The ticket-stub pill used for every choice on the Ask screen, as a button.
 struct TicketPill: View {
     var number: String?
     var label: String
@@ -9,37 +9,48 @@ struct TicketPill: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 0) {
-                if let number {
-                    Text(number)
-                        .font(.giftedMono(11, weight: .medium))
-                        .foregroundStyle(isOn ? Palette.pink : Palette.ink)
-                        .padding(.leading, 14)
-                        .padding(.trailing, 8)
-                        .frame(maxHeight: .infinity)
-                        .overlay(alignment: .trailing) {
-                            VLine()
-                                .stroke(isOn ? Palette.pink.opacity(0.6) : Palette.edge, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                                .frame(width: 1)
-                                .padding(.vertical, 7)
-                        }
-                }
-                Text(label)
-                    .font(.giftedMono(14, weight: isOn ? .semibold : .regular))
-                    .foregroundStyle(isOn ? Palette.paper : Palette.espresso)
-                    .lineLimit(1)
-                    .fixedSize()
-                    .padding(.leading, number == nil ? 16 : 9)
-                    .padding(.trailing, 16)
-            }
-            .frame(height: 40)
-            .background(isOn ? Palette.espresso : Palette.paper, in: TicketShape())
-            .overlay(TicketShape().stroke(isOn ? Palette.espresso : Palette.edge, lineWidth: 1))
-            .contentShape(TicketShape())
+            TicketStub(number: number, label: label, isOn: isOn)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
         .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+/// How a ticket-stub pill looks. The moving rows use this with their own tap handling.
+struct TicketStub: View {
+    var number: String?
+    var label: String
+    var isOn: Bool
+
+    var body: some View {
+        HStack(spacing: 0) {
+            if let number {
+                Text(number)
+                    .font(.giftedMono(11, weight: .medium))
+                    .foregroundStyle(isOn ? Palette.pink : Palette.ink)
+                    .padding(.leading, 14)
+                    .padding(.trailing, 8)
+                    .frame(maxHeight: .infinity)
+                    .overlay(alignment: .trailing) {
+                        VLine()
+                            .stroke(isOn ? Palette.pink.opacity(0.6) : Palette.edge, style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                            .frame(width: 1)
+                            .padding(.vertical, 7)
+                    }
+            }
+            Text(label)
+                .font(.giftedMono(14, weight: isOn ? .semibold : .regular))
+                .foregroundStyle(isOn ? Palette.paper : Palette.espresso)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.leading, number == nil ? 16 : 9)
+                .padding(.trailing, 16)
+        }
+        .frame(height: 40)
+        .background(isOn ? Palette.espresso : Palette.paper, in: TicketShape())
+        .overlay(TicketShape().stroke(isOn ? Palette.espresso : Palette.edge, lineWidth: 1))
+        .contentShape(TicketShape())
     }
 }
 

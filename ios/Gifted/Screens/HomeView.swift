@@ -4,6 +4,7 @@ struct HomeView: View {
     @Environment(GiftedStore.self) private var store
     @Environment(Account.self) private var account
     @Environment(Router.self) private var router
+    @State private var showAccount = false
 
     var body: some View {
         Group {
@@ -15,11 +16,38 @@ struct HomeView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .giftedScreen()
+        .sheet(isPresented: $showAccount) {
+            AccountView()
+        }
     }
 
     private var greeting: String {
-        if let name = account.user?.name?.split(separator: " ").first { return "Hi, \(name)" }
+        if let name = account.firstName { return "Hi, \(name)" }
         return "Hi there"
+    }
+
+    private var accountButton: some View {
+        Button {
+            showAccount = true
+        } label: {
+            Group {
+                if let letter = account.firstName?.prefix(1) {
+                    Text(letter.uppercased())
+                        .font(.giftedDisplay(17))
+                } else {
+                    Image(systemName: "person")
+                        .font(.system(size: 16, weight: .semibold))
+                }
+            }
+            .foregroundStyle(Palette.espresso)
+            .frame(width: 40, height: 40)
+            .background(Palette.paper, in: Circle())
+            .overlay(Circle().stroke(Palette.edge, lineWidth: 1))
+            .frame(width: 44, height: 44)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Account")
     }
 
     private var home: some View {
@@ -28,6 +56,7 @@ struct HomeView: View {
                 HStack {
                     GiftedHeader()
                     Spacer()
+                    accountButton
                 }
 
                 ScreenTitle(title: greeting, subtitle: "Who are we finding a gift for?")
@@ -194,8 +223,36 @@ private struct WelcomeView: View {
     @State private var showSignIn = false
 
     var body: some View {
+        // On small phones the page scrolls instead of pushing the buttons off screen.
+        ViewThatFits(in: .vertical) {
+            content
+            ScrollView { content.padding(.vertical, 8) }
+        }
+        .sheet(isPresented: $showSignIn) {
+            VStack(spacing: 16) {
+                SignInPanel(title: "Welcome back", subtitle: "Sign in to pick up where you left off.")
+                Button("Keep going without signing in") {
+                    showSignIn = false
+                    store.finishOnboarding()
+                }
+                .font(.giftedText(15, weight: .medium))
+                .foregroundStyle(Palette.ink)
+            }
+            .padding(24)
+                .presentationDetents([.medium, .large])
+                .presentationBackground(Palette.kraft)
+        }
+        .onChange(of: account.isSignedIn) { _, signedIn in
+            if signedIn {
+                showSignIn = false
+                store.finishOnboarding()
+            }
+        }
+    }
+
+    private var content: some View {
         VStack(spacing: 20) {
-            Spacer()
+            Spacer(minLength: 12)
             TagView(pose: .waving, height: 170)
             VStack(spacing: 8) {
                 Text("GIFTED")
@@ -209,7 +266,7 @@ private struct WelcomeView: View {
                     .multilineTextAlignment(.center)
             }
             .foregroundStyle(Palette.espresso)
-            Spacer()
+            Spacer(minLength: 20)
             VStack(spacing: 12) {
                 Button("Start my first gift") {
                     store.finishOnboarding()
@@ -222,17 +279,5 @@ private struct WelcomeView: View {
             }
         }
         .padding(24)
-        .sheet(isPresented: $showSignIn) {
-            SignInPanel(title: "Welcome back", subtitle: "Sign in to pick up where you left off.")
-                .padding(24)
-                .presentationDetents([.medium])
-                .presentationBackground(Palette.kraft)
-        }
-        .onChange(of: account.isSignedIn) { _, signedIn in
-            if signedIn {
-                showSignIn = false
-                store.finishOnboarding()
-            }
-        }
     }
 }

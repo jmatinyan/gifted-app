@@ -2,27 +2,44 @@ import SwiftUI
 
 struct RootView: View {
     @Environment(Router.self) private var router
+    @Environment(GiftedStore.self) private var store
+    @State private var keyboard = KeyboardObserver()
+
+    /// The welcome page has no nav bar, and the bar steps aside while you type
+    /// so it never sits on top of the keyboard or the box you're typing in.
+    private var showsNavBar: Bool { store.hasOnboarded && !keyboard.isVisible }
 
     var body: some View {
         @Bindable var router = router
 
-        tabContent
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                NavBar(selection: $router.tab) { tab in
-                    // Tapping the open tab again goes back to its first screen.
-                    switch tab {
-                    case .gift: router.giftPath = NavigationPath()
-                    case .saved: router.savedPath = NavigationPath()
-                    case .people: router.peoplePath = NavigationPath()
-                    case .nearby: router.nearbyQuery = nil
-                    }
-                }
+        // The screens sit above the bar instead of under it, so nothing can hide behind it.
+        VStack(spacing: 0) {
+            tabContent
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            if showsNavBar {
+                navBar
             }
-            .sheet(item: $router.printJob) { job in
-                PrintingSheet(job: job)
+        }
+        .sheet(item: $router.printJob) { job in
+            PrintingSheet(job: job)
+        }
+        .background(Palette.kraft.ignoresSafeArea())
+        .preferredColorScheme(.light)
+        .dismissesKeyboardOnTap()
+    }
+
+    private var navBar: some View {
+        @Bindable var router = router
+
+        return NavBar(selection: $router.tab) { tab in
+            // Tapping the open tab again goes back to its first screen.
+            switch tab {
+            case .gift: router.giftPath = NavigationPath()
+            case .saved: router.savedPath = NavigationPath()
+            case .people: router.peoplePath = NavigationPath()
+            case .nearby: router.nearbyQuery = nil
             }
-            .background(Palette.kraft.ignoresSafeArea())
-            .preferredColorScheme(.light)
+        }
     }
 
     @ViewBuilder

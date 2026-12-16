@@ -4,6 +4,9 @@ import SwiftUI
 struct PeopleView: View {
     @Environment(GiftedStore.self) private var store
     @State private var adding = false
+    @State private var editing: Person?
+    @State private var pendingDelete: Person?
+    @State private var notice: String?
 
     private struct MonthGroup: Identifiable {
         var id: String { title }
@@ -40,15 +43,17 @@ struct PeopleView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(alignment: .top) {
-                    ScreenTitle(title: "People", subtitle: "Birthdays and big days, in order.")
-                    Button {
-                        adding = true
+                    ScreenTitle(title: "People", subtitle: "Birthdays and big days, in order. Press and hold someone to edit or delete.")
+                    Menu {
+                        Button("Add someone", systemImage: "person.badge.plus") { adding = true }
+                        Button("Add from Contacts", systemImage: "person.crop.circle") { importContacts() }
                     } label: {
                         Image(systemName: "plus")
                             .font(.system(size: 16, weight: .semibold))
                             .foregroundStyle(Palette.espresso)
                             .frame(width: 40, height: 40)
                             .background(Palette.pink, in: Circle())
+                            .frame(width: 44, height: 44)
                     }
                     .accessibilityLabel("Add someone")
                 }
@@ -60,9 +65,13 @@ struct PeopleView: View {
                             .font(.giftedText(16))
                             .foregroundStyle(Palette.espresso)
                             .multilineTextAlignment(.center)
-                        Button("Add someone") { adding = true }
-                            .buttonStyle(.giftedPrimary)
-                            .frame(maxWidth: 240)
+                        VStack(spacing: 10) {
+                            Button("Add someone") { adding = true }
+                                .buttonStyle(.giftedPrimary)
+                            Button("Add from Contacts") { importContacts() }
+                                .buttonStyle(.giftedSecondary)
+                        }
+                        .frame(maxWidth: 260)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.top, 30)
@@ -78,6 +87,12 @@ struct PeopleView: View {
                                 PersonRow(person: item.person, days: item.days)
                             }
                             .buttonStyle(.plain)
+                            .contextMenu {
+                                Button("Edit", systemImage: "pencil") { editing = item.person }
+                                Button("Delete", systemImage: "trash", role: .destructive) {
+                                    pendingDelete = item.person
+                                }
+                            }
                         }
                     }
                 }
@@ -87,8 +102,56 @@ struct PeopleView: View {
         }
         .toolbar(.hidden, for: .navigationBar)
         .giftedScreen()
+        .overlay(alignment: .bottom) {
+            if let notice {
+                Text(notice)
+                    .font(.giftedText(14, weight: .medium))
+                    .foregroundStyle(Palette.paper)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background(Palette.espresso, in: Capsule())
+                    .padding(.bottom, 16)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.snappy, value: notice)
         .sheet(isPresented: $adding) {
             PersonEditor(person: Person(name: ""))
+        }
+        .sheet(item: $editing) { person in
+            PersonEditor(person: person)
+        }
+        .confirmationDialog(
+            "Delete \(pendingDelete?.name ?? "this person")?",
+            isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
+            titleVisibility: .visible,
+            presenting: pendingDelete
+        ) { person in
+            Button("Delete", role: .destructive) { store.deletePerson(person.id) }
+        } message: { _ in
+            Text("Their saved receipts stay in Saved.")
+        }
+    }
+
+    private func importContacts() {
+        ContactImporter.shared.pick { people in
+            let added = store.addPeople(people)
+            let skipped = people.count - added
+            switch (added, skipped) {
+            case (0, 0): show(nil)
+            case (0, _): show("They're already in People")
+            case (1, _): show("Added 1 person")
+            default: show("Added \(added) people")
+            }
+        }
+    }
+
+    private func show(_ message: String?) {
+        notice = message
+        guard message != nil else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(2.5))
+            if notice == message { notice = nil }
         }
     }
 }
@@ -211,6 +274,18 @@ struct PersonView: View {
                         .buttonStyle(.plain)
                     }
                 }
+
+                HStack(spacing: 12) {
+                    Button("Edit") { editing = true }
+                        .buttonStyle(.giftedSecondary)
+                    Button(role: .destructive) {
+                        confirmDelete = true
+                    } label: {
+                        Text("Delete").foregroundStyle(Palette.deepPink)
+                    }
+                    .buttonStyle(.giftedSecondary)
+                }
+                .padding(.top, 8)
             }
             .padding(.horizontal, 20)
             .padding(.vertical, 16)
@@ -257,6 +332,7 @@ struct PersonEditor: View {
     @State private var hasDate: Bool
     @State private var date: Date
     @State private var ageText: String
+    @State private var confirmDelete = false
     private let isNew: Bool
 
     init(person: Person) {
@@ -272,6 +348,18 @@ struct PersonEditor: View {
     var body: some View {
         NavigationStack {
             Form {
+                if isNew {
+                    Section {
+                        Button {
+                            ContactImporter.shared.pick { people in
+                                guard let picked = people.first else { return }
+                                fill(from: picked)
+                            }
+                        } label: {
+                            Label("Fill in from Contacts", systemImage: "person.crop.circle")
+                        }
+                    }
+                }
                 Section {
                     TextField("Their name", text: $draft.name)
                         .textContentType(.name)
@@ -297,6 +385,20 @@ struct PersonEditor: View {
                     TextField("Likes, sizes, things they already have", text: $draft.notes, axis: .vertical)
                         .lineLimit(3...8)
                 }
+                if !isNew {
+                    Section {
+                        Button("Delete \(draft.firstName)", role: .destructive) { confirmDelete = true }
+                    }
+                }
+            }
+            .scrollDismissesKeyboard(.immediately)
+            .confirmationDialog("Delete \(draft.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
+                    store.deletePerson(draft.id)
+                    dismiss()
+                }
+            } message: {
+                Text("Their saved receipts stay in Saved.")
             }
             .scrollContentBackground(.hidden)
             .background(Palette.kraft)
@@ -314,6 +416,18 @@ struct PersonEditor: View {
                 }
             }
         }
+    }
+
+    /// Copies a contact's name and birthday into the form.
+    private func fill(from picked: Person) {
+        draft.name = picked.name
+        if let birthday = picked.date {
+            hasDate = true
+            date = birthday
+            draft.occasion = draft.occasion ?? picked.occasion
+            draft.repeatsYearly = true
+        }
+        if let age = picked.age { ageText = String(age) }
     }
 
     private func save() {

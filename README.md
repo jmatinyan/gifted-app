@@ -38,30 +38,37 @@ npm run dev
 
 Check it at http://localhost:8787/health. It should say `{"ok":true}`.
 
+When it starts, the server prints the addresses to use: `localhost` for the Simulator, and your Mac's Wi-Fi address for a real iPhone. Leave this Terminal window open while you use the app. If you press Print and see "can't sign in to Claude yet", run `ant auth login` in the `server` folder (or set `ANTHROPIC_API_KEY` in `.env`) and start the server again.
+
 ### 2. Run the app
 
 1. Open `ios/Gifted.xcodeproj` in Xcode.
-2. In `ios/Gifted/App/Config.swift`, set `appToken` to the same `APP_TOKEN` from `server/.env`.
-3. Pick an iPhone simulator and press Run.
+2. Pick an iPhone simulator and press Run.
+3. In the app, tap the round account button at the top of the Gift screen. Under **Server**, set the token to the same `APP_TOKEN` from `server/.env`, then tap **Test connection**.
 
 To run it on your own iPhone:
 
 1. Click the Gifted target, open **Signing & Capabilities**, and pick your team. A free Apple ID works.
-2. In `Config.swift`, change `serverURL` from `localhost` to your Mac's address on the same Wi-Fi, like `http://192.168.1.20:8787`. You can find it in System Settings > Wi-Fi > Details.
-3. Plug in the phone, pick it in Xcode and press Run.
+2. Plug in the phone, pick it in Xcode and press Run.
+3. In the app's account screen, set **Server > Address** to the iPhone address the server printed, like `http://192.168.1.20:8787`, and tap **Test connection**. The phone and the Mac need to be on the same Wi-Fi. Allow GIFTED to find devices on your local network when the phone asks.
+
+The starting address and token also live in `ios/Gifted/App/Config.swift`.
 
 ## What's in the app
 
-- **Gift:** the home screen, then the Ask form (who, who they are to you, age, occasion, up to three vibes, budget, details), then the printed receipt.
+- **Welcome:** Tag waves hello. The nav bar shows up once you start.
+- **Gift:** the home screen, then the Ask form (who, who they are to you, age, occasion, up to three vibes, budget, details), then the printed receipt. The choices drift sideways in rows that loop forever. Drag any row to move them all.
+- **Account:** your name, Sign in with Apple, the server address and token with a connection test, and a button to delete all your data.
 - **Saved:** receipts you kept.
 - **Nearby:** a map of shops for a pick, or for quick categories like florists and bookstores.
-- **People:** birthdays and big days in order, each person's page, and their saved receipts.
+- **People:** birthdays and big days in order, each person's page, and their saved receipts. Add people by hand or from Contacts (birthdays come along). Press and hold someone to edit or delete them.
 
 Your people and receipts stay on the phone.
 
 ## Notes
 
-- **Sign-in:** Sign in with Apple is built in. To turn it on, open **Signing & Capabilities**, press **+ Capability** and add **Sign in with Apple**. That needs a paid Apple Developer account. Without it, the app still works and people can skip sign-in. Google and email sign-in show as "Soon".
+- **Sign-in:** Sign in with Apple is built in. To turn it on, open **Signing & Capabilities**, press **+ Capability** and add **Sign in with Apple**. That needs a paid Apple Developer account. Without it, the app still works and people can skip sign-in. Google and email sign-in show as "Soon". For now the account lives on the phone.
+- **Contacts:** the app uses the iPhone's own contact picker, so it only sees the people you tap and doesn't ask to read your whole address book.
 - **If a request is declined:** the server turns on the Claude API's automatic fallback, so if the main model declines a request for a safety reason, the API retries on its default backup model.
 - **Rate limit:** the server allows 30 requests an hour from one address. Change `RATE_LIMIT_PER_HOUR` in `.env`.
 - **Fonts:** the app uses the system serif and monospaced fonts in place of Fraunces and IBM Plex Mono. Bundling the real fonts is a later step.
@@ -70,8 +77,7 @@ Your people and receipts stay on the phone.
 
 ## Next up
 
-- Google and email sign-in
+- Real accounts with email and Google sign-in, and syncing between phones
 - Birthday widgets for the Home Screen
-- Importing birthdays from Contacts
 - Bundled fonts
 - Reminders before each person's big day

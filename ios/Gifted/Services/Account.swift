@@ -15,9 +15,16 @@ final class Account {
     private(set) var user: User?
     var lastError: String?
 
+    /// The name GIFTED greets you by. You can set it without signing in.
+    var displayName: String {
+        didSet { UserDefaults.standard.set(displayName, forKey: nameKey) }
+    }
+
     private let key = "gifted.account.user"
+    private let nameKey = "gifted.account.displayName"
 
     init() {
+        displayName = UserDefaults.standard.string(forKey: nameKey) ?? ""
         if let data = UserDefaults.standard.data(forKey: key),
            let saved = try? JSONDecoder().decode(User.self, from: data) {
             user = saved
@@ -25,6 +32,12 @@ final class Account {
     }
 
     var isSignedIn: Bool { user != nil }
+
+    /// Your first name, from what you typed or from Apple.
+    var firstName: String? {
+        let source = displayName.isEmpty ? (user?.name ?? "") : displayName
+        return source.split(separator: " ").first.map(String.init)
+    }
 
     /// Configures the Apple button's request.
     func prepare(_ request: ASAuthorizationAppleIDRequest) {
@@ -45,15 +58,29 @@ final class Account {
                 name: name.isEmpty ? user?.name : name,
                 email: credential.email ?? user?.email
             ))
+            if displayName.isEmpty, let name = user?.name { displayName = name }
             lastError = nil
         case .failure(let error):
-            if (error as? ASAuthorizationError)?.code == .canceled { return }
-            lastError = "Sign in with Apple didn't finish. You can try again or keep going without it."
+            let code = (error as? ASAuthorizationError)?.code
+            if code == .canceled { return }
+            if code == .unknown {
+                // Error 1000 almost always means the app isn't set up for Sign in with Apple yet.
+                lastError = "Sign in with Apple isn't turned on for this build yet. It needs a paid Apple Developer account. You can keep going without it."
+            } else {
+                lastError = "Sign in with Apple didn't finish. You can try again or keep going without it."
+            }
         }
     }
 
     func signOut() {
         set(nil)
+    }
+
+    /// Signs out and forgets the name too.
+    func forgetEverything() {
+        set(nil)
+        displayName = ""
+        lastError = nil
     }
 
     private func set(_ newUser: User?) {

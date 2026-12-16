@@ -1,12 +1,15 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { timingSafeEqual } from "node:crypto";
+import { networkInterfaces } from "node:os";
 import { GiftDeclinedError, GiftFormatError, GiftRequestSchema, generatePicks } from "./picks.js";
 import { RateLimiter } from "./rateLimit.js";
 
 const PORT = Number(process.env.PORT ?? 8787);
 const APP_TOKEN = process.env.APP_TOKEN ?? "";
 const MAX_BODY_BYTES = 16 * 1024;
+const SETUP_MESSAGE =
+  "The server is running but can't sign in to Claude yet. On your Mac, run `ant auth login` or add ANTHROPIC_API_KEY to server/.env, then restart the server.";
 
 if (!APP_TOKEN || APP_TOKEN === "change-me") {
   console.warn("APP_TOKEN is not set to your own value in .env. Anyone who finds this server could use it.");
@@ -72,9 +75,13 @@ async function handlePicks(req: IncomingMessage, res: ServerResponse) {
     if (err instanceof Anthropic.RateLimitError) {
       return send(res, 503, { error: "busy", message: "GIFTED is busy right now. Try again in a minute." });
     }
+    if (err instanceof Anthropic.CredentialsError) {
+      console.error("No Claude sign-in found. Run `ant auth login`, or set ANTHROPIC_API_KEY in .env, then restart.");
+      return send(res, 500, { error: "server_setup", message: SETUP_MESSAGE });
+    }
     if (err instanceof Anthropic.AuthenticationError) {
       console.error("The Claude API key was refused. Check ANTHROPIC_API_KEY in .env.");
-      return send(res, 500, { error: "server_setup" });
+      return send(res, 500, { error: "server_setup", message: SETUP_MESSAGE });
     }
     if (err instanceof Anthropic.APIError) {
       console.error(`Claude API error ${err.status}: ${err.message}`);
@@ -88,6 +95,11 @@ async function handlePicks(req: IncomingMessage, res: ServerResponse) {
 const server = createServer((req, res) => {
   const path = (req.url ?? "/").split("?")[0];
   if (req.method === "GET" && path === "/health") return send(res, 200, { ok: true });
+  // Lets the app's "Test connection" button check the token too.
+  if (req.method === "GET" && path === "/v1/ping") {
+    if (!tokenMatches(req.headers.authorization)) return send(res, 401, { error: "unauthorized" });
+    return send(res, 200, { ok: true });
+  }
   if (req.method === "POST" && path === "/v1/picks") {
     handlePicks(req, res).catch((err) => {
       console.error(err);
@@ -98,6 +110,18 @@ const server = createServer((req, res) => {
   send(res, 404, { error: "not_found" });
 });
 
+/** This Mac's addresses on the local network, for testing on a real iPhone. */
+function lanAddresses(): string[] {
+  return Object.values(networkInterfaces())
+    .flat()
+    .filter((net) => net && net.family === "IPv4" && !net.internal)
+    .map((net) => net!.address);
+}
+
 server.listen(PORT, () => {
   console.log(`GIFTED server listening on http://localhost:${PORT}`);
+  console.log(`  Simulator: use http://localhost:${PORT}`);
+  for (const address of lanAddresses()) {
+    console.log(`  iPhone on the same Wi-Fi: use http://${address}:${PORT}`);
+  }
 });

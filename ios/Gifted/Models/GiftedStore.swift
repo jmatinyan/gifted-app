@@ -139,6 +139,33 @@ final class GiftedStore {
         save()
     }
 
+    /// Adds people picked from Contacts, skipping names that are already here.
+    /// Returns how many were added.
+    @discardableResult
+    func addPeople(_ newPeople: [Person]) -> Int {
+        var added = 0
+        for person in newPeople {
+            let name = person.name.trimmingCharacters(in: .whitespaces)
+            guard !name.isEmpty,
+                  !people.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame })
+            else { continue }
+            people.append(person)
+            added += 1
+        }
+        people.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        save()
+        return added
+    }
+
+    /// Removes every person and receipt and shows the welcome page again.
+    func deleteEverything() {
+        people = []
+        receipts = []
+        nextReceiptNumber = 1
+        hasOnboarded = false
+        save()
+    }
+
     // MARK: Disk
 
     private func load() {
