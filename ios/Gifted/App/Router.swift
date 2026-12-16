@@ -1,0 +1,75 @@
+import SwiftUI
+import Observation
+
+enum AppTab: Hashable, CaseIterable {
+    case gift, saved, nearby, people
+
+    var title: String {
+        switch self {
+        case .gift: "Gift"
+        case .saved: "Saved"
+        case .nearby: "Nearby"
+        case .people: "People"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .gift: "gift"
+        case .saved: "list.bullet.rectangle.portrait"
+        case .nearby: "mappin.and.ellipse"
+        case .people: "person.2"
+        }
+    }
+}
+
+enum GiftRoute: Hashable {
+    case ask(personID: UUID?, occasion: String?)
+    case receipt(UUID)
+}
+
+enum PeopleRoute: Hashable {
+    case person(UUID)
+    case receipt(UUID)
+}
+
+/// One request that is printing right now.
+struct PrintJob: Identifiable {
+    let id = UUID()
+    var request: GiftRequest
+    var personID: UUID?
+}
+
+/// Which tab is open and where each tab's stack is.
+@Observable
+final class Router {
+    var tab: AppTab = .gift
+    var giftPath = NavigationPath()
+    var savedPath = NavigationPath()
+    var peoplePath = NavigationPath()
+    var nearbyQuery: String?
+    var printJob: PrintJob?
+
+    func startGift(personID: UUID? = nil, occasion: String? = nil) {
+        tab = .gift
+        giftPath.append(GiftRoute.ask(personID: personID, occasion: occasion))
+    }
+
+    func startPrinting(_ request: GiftRequest, personID: UUID?) {
+        printJob = PrintJob(request: request, personID: personID)
+    }
+
+    func showReceipt(_ id: UUID) {
+        tab = .gift
+        giftPath.append(GiftRoute.receipt(id))
+    }
+
+    func showOnMap(_ query: String) {
+        nearbyQuery = query
+        tab = .nearby
+    }
+
+    func backToGiftHome() {
+        giftPath = NavigationPath()
+    }
+}

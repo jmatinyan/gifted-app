@@ -1,0 +1,238 @@
+import SwiftUI
+
+struct HomeView: View {
+    @Environment(GiftedStore.self) private var store
+    @Environment(Account.self) private var account
+    @Environment(Router.self) private var router
+
+    var body: some View {
+        Group {
+            if store.hasOnboarded {
+                home
+            } else {
+                WelcomeView()
+            }
+        }
+        .toolbar(.hidden, for: .navigationBar)
+        .giftedScreen()
+    }
+
+    private var greeting: String {
+        if let name = account.user?.name?.split(separator: " ").first { return "Hi, \(name)" }
+        return "Hi there"
+    }
+
+    private var home: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                HStack {
+                    GiftedHeader()
+                    Spacer()
+                }
+
+                ScreenTitle(title: greeting, subtitle: "Who are we finding a gift for?")
+
+                peopleRow
+
+                VStack(alignment: .leading, spacing: 12) {
+                    SectionLabel(title: "Occasions", swatch: Palette.swatchOccasion)
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
+                        ForEach(GiftOptions.occasions.filter { $0 != "Other" }, id: \.self) { occasion in
+                            Button {
+                                router.startGift(occasion: occasion)
+                            } label: {
+                                Text(occasion)
+                                    .font(.giftedMono(13))
+                                    .foregroundStyle(Palette.espresso)
+                                    .lineLimit(2)
+                                    .multilineTextAlignment(.leading)
+                                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                    .padding(.horizontal, 14)
+                                    .background(Palette.paper, in: TicketShape())
+                                    .overlay(TicketShape().stroke(Palette.edge, lineWidth: 1))
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+
+                let upcoming = store.upcoming(limit: 3)
+                if !upcoming.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        SectionLabel(title: "Coming up", swatch: Palette.swatchAge)
+                        ForEach(upcoming, id: \.person.id) { item in
+                            Button {
+                                router.startGift(personID: item.person.id, occasion: item.person.occasion)
+                            } label: {
+                                PaperCard {
+                                    HStack(spacing: 12) {
+                                        Avatar(person: item.person, size: 40)
+                                        VStack(alignment: .leading, spacing: 2) {
+                                            Text(item.person.name)
+                                                .font(.giftedText(16, weight: .semibold))
+                                            Text(item.person.occasion ?? "Special day")
+                                                .font(.giftedText(13))
+                                                .foregroundStyle(Palette.ink)
+                                        }
+                                        Spacer()
+                                        Text(Fmt.days(item.days))
+                                            .font(.giftedMono(13, weight: .medium))
+                                            .foregroundStyle(item.days <= 7 ? Palette.deepPink : Palette.ink)
+                                    }
+                                    .foregroundStyle(Palette.espresso)
+                                }
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+
+                let saved = store.savedReceipts.prefix(3)
+                if !saved.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        SectionLabel(title: "Saved receipts", swatch: Palette.swatchBudget) {
+                            Button("See all") { router.tab = .saved }
+                                .font(.giftedText(14, weight: .medium))
+                                .foregroundStyle(Palette.ink)
+                        }
+                        ForEach(Array(saved)) { receipt in
+                            Button {
+                                router.showReceipt(receipt.id)
+                            } label: {
+                                ReceiptRow(receipt: receipt)
+                            }
+                            .buttonStyle(.plain)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+        }
+    }
+
+    private var peopleRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(alignment: .top, spacing: 16) {
+                Button {
+                    router.startGift()
+                } label: {
+                    VStack(spacing: 6) {
+                        Image(systemName: "plus")
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundStyle(Palette.espresso)
+                            .frame(width: 56, height: 56)
+                            .background(Palette.pink, in: Circle())
+                        Text("Someone new")
+                            .font(.giftedText(12, weight: .medium))
+                            .foregroundStyle(Palette.espresso)
+                    }
+                }
+                .buttonStyle(.plain)
+
+                ForEach(store.people) { person in
+                    Button {
+                        router.startGift(personID: person.id, occasion: person.occasion)
+                    } label: {
+                        VStack(spacing: 6) {
+                            Avatar(person: person, size: 56)
+                            Text(person.firstName)
+                                .font(.giftedText(12))
+                                .foregroundStyle(Palette.espresso)
+                                .lineLimit(1)
+                        }
+                        .frame(width: 64)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Find a gift for \(person.name)")
+                }
+            }
+            .padding(.vertical, 2)
+        }
+    }
+}
+
+/// One saved receipt in a list.
+struct ReceiptRow: View {
+    @Environment(GiftedStore.self) private var store
+    var receipt: Receipt
+
+    var body: some View {
+        PaperCard {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Five picks for \(store.person(receipt.personID)?.firstName ?? receipt.request.name)")
+                        .font(.giftedDisplay(17))
+                    Text("\(receipt.request.occasion) · \(Fmt.budget(receipt.request.budgetMax))")
+                        .font(.giftedText(13))
+                        .foregroundStyle(Palette.ink)
+                    Text(receipt.picks.prefix(3).map(\.title).joined(separator: ", "))
+                        .font(.giftedText(13))
+                        .foregroundStyle(Palette.muted)
+                        .lineLimit(1)
+                }
+                Spacer()
+                VStack(alignment: .trailing, spacing: 4) {
+                    Text("#\(Fmt.receiptNumber(receipt.number))")
+                        .font(.giftedMono(12, weight: .medium))
+                    Text(Fmt.monthDay(receipt.createdAt))
+                        .font(.giftedMono(12))
+                        .foregroundStyle(Palette.ink)
+                }
+            }
+            .foregroundStyle(Palette.espresso)
+        }
+    }
+}
+
+/// What a new person sees first: Tag waves, and the gift comes before any sign-in.
+private struct WelcomeView: View {
+    @Environment(GiftedStore.self) private var store
+    @Environment(Account.self) private var account
+    @Environment(Router.self) private var router
+    @State private var showSignIn = false
+
+    var body: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            TagView(pose: .waving, height: 170)
+            VStack(spacing: 8) {
+                Text("GIFTED")
+                    .font(.giftedDisplay(40, weight: .bold))
+                    .tracking(3)
+                Text("Let's find your first gift")
+                    .font(.giftedDisplay(22, weight: .medium))
+                Text("Tell me who it's for and I'll print five ideas on a receipt.")
+                    .font(.giftedText(16))
+                    .foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.center)
+            }
+            .foregroundStyle(Palette.espresso)
+            Spacer()
+            VStack(spacing: 12) {
+                Button("Start my first gift") {
+                    store.finishOnboarding()
+                    router.startGift()
+                }
+                .buttonStyle(.giftedPrimary)
+
+                Button("I already have an account") { showSignIn = true }
+                    .buttonStyle(.giftedSecondary)
+            }
+        }
+        .padding(24)
+        .sheet(isPresented: $showSignIn) {
+            SignInPanel(title: "Welcome back", subtitle: "Sign in to pick up where you left off.")
+                .padding(24)
+                .presentationDetents([.medium])
+                .presentationBackground(Palette.kraft)
+        }
+        .onChange(of: account.isSignedIn) { _, signedIn in
+            if signedIn {
+                showSignIn = false
+                store.finishOnboarding()
+            }
+        }
+    }
+}

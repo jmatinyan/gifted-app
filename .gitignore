@@ -1,0 +1,14 @@
+# macOS / Xcode
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+*.ipa
+*.dSYM.zip
+
+# Server
+node_modules/
+dist/
+.env
+*.log
