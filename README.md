@@ -58,7 +58,7 @@ The starting address and token also live in `ios/Gifted/App/Config.swift`.
 
 - **Welcome:** Tag waves hello. The nav bar shows up once you start.
 - **Gift:** the home screen, then the Ask form (who, who they are to you, age, occasion, up to three vibes, budget, details), then the printed receipt. The choices drift sideways in rows that loop forever. Drag any row to move them all.
-- **Account:** your name, email sign-in with syncing, the server address and token with a connection test, and a button to delete all your data.
+- **Account:** your name, sign-in with Apple, Google or email, syncing, the server address and token with a connection test, and a button to delete all your data.
 - **Saved:** receipts you kept.
 - **Nearby:** a map of shops for a pick, or for quick categories like florists and bookstores.
 - **People:** birthdays and big days in order, each person's page, and their saved receipts. Add people by hand or from Contacts (birthdays come along). Press and hold someone to edit or delete them.
@@ -67,8 +67,10 @@ Your people and receipts stay on the phone.
 
 ## Notes
 
-- **Sign-in:** people sign in with a code sent to their email. Accounts and syncing run on Supabase (project GIFTED). The app stores each person and receipt in the `people` and `receipts` tables, and each account can only see its own rows. The address and public key are in `ios/Gifted/Services/SupabaseClient.swift`. Apple and Google show as "Soon". Apple sign-in needs a paid Apple Developer account.
-- **One Supabase setting:** in the Supabase dashboard, open the GIFTED project, go to **Authentication > Email Templates**, and in both **Magic Link** and **Confirm signup** put `{{ .Token }}` in the message, for example `Your GIFTED code is {{ .Token }}`. Without it the emails hold a link instead of a code. Supabase's built-in email sender only sends a few emails an hour, which is fine for testing.
+- **Sign-in:** people can continue with Apple, continue with Google, or use an email and password (create an account, sign in, reset a forgotten password). There's also a one-time email code option. Accounts and syncing run on Supabase (project GIFTED). Each person's people and receipts live in the `people` and `receipts` tables, and each account can only see its own rows. The address and public key are in `ios/Gifted/Services/SupabaseClient.swift`.
+- **Apple setup:** in Xcode, open **Signing & Capabilities**, pick your paid Apple Developer team, press **+ Capability** and add **Sign in with Apple**. In Supabase, **Authentication > Sign In / Providers > Apple** is on with `com.jmatinyan.gifted` as the client ID.
+- **Google setup:** in Google Cloud Console, make an OAuth client of type **Web application** with the redirect URI `https://sbadxyxnokkuvbyjcpjc.supabase.co/auth/v1/callback`. Put its client ID and secret in Supabase under **Authentication > Sign In / Providers > Google**. The app comes back from Google through `gifted://auth-callback`, which is listed under **Authentication > URL Configuration > Redirect URLs**.
+- **Emails:** the Confirm signup, Magic Link and Reset Password templates include `{{ .Token }}`, so people type a 6-digit code in the app. Supabase's built-in email sender only sends a few emails an hour, which is fine for testing. For real users, add your own email sender under **Authentication > Emails > SMTP Settings**.
 - **Contacts:** the app uses the iPhone's own contact picker, so it only sees the people you tap and doesn't ask to read your whole address book.
 - **If a request is declined:** the server turns on the Claude API's automatic fallback, so if the main model declines a request for a safety reason, the API retries on its default backup model.
 - **Rate limit:** the server allows 30 requests an hour from one address. Change `RATE_LIMIT_PER_HOUR` in `.env`.
@@ -78,7 +80,6 @@ Your people and receipts stay on the phone.
 
 ## Next up
 
-- Apple and Google sign-in
 - Birthday widgets for the Home Screen
 - Bundled fonts
 - Reminders before each person's big day

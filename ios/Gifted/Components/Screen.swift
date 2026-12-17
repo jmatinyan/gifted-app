@@ -32,7 +32,7 @@ struct ScreenTitle: View {
     }
 }
 
-/// Sign in with an emailed code. Apple and Google are shown for later.
+/// Every way to sign in: Apple, Google, or email.
 struct SignInPanel: View {
     var title = "Save your gifts"
     var subtitle = "Sign in to keep your receipts and people safe if you change phones."
@@ -50,37 +50,19 @@ struct SignInPanel: View {
             }
             .padding(.bottom, 4)
 
-            EmailSignIn()
+            SocialSignIn()
 
-            Text("or")
-                .font(.giftedText(13))
-                .foregroundStyle(Palette.ink)
-
-            Button {} label: {
-                Label("Continue with Apple", systemImage: "apple.logo")
+            HStack(spacing: 10) {
+                Rectangle().fill(Palette.edge.opacity(0.5)).frame(height: 1)
+                Text("or use email")
+                    .font(.giftedText(13))
+                    .foregroundStyle(Palette.ink)
+                    .fixedSize()
+                Rectangle().fill(Palette.edge.opacity(0.5)).frame(height: 1)
             }
-            .buttonStyle(.giftedSecondary)
-            .disabled(true)
-            .overlay(alignment: .trailing) { SoonBadge().padding(.trailing, 12) }
-
-            Button {} label: {
-                Label("Continue with Google", systemImage: "g.circle")
-            }
-            .buttonStyle(.giftedSecondary)
-            .disabled(true)
-            .overlay(alignment: .trailing) { SoonBadge().padding(.trailing, 12) }
-        }
-    }
-}
-
-private struct SoonBadge: View {
-    var body: some View {
-        Text("Soon")
-            .font(.giftedMono(11, weight: .medium))
-            .foregroundStyle(Palette.ink)
-            .padding(.horizontal, 6)
             .padding(.vertical, 2)
-            .background(Palette.oat, in: Capsule())
-            .accessibilityLabel("Coming soon")
+
+            EmailSignIn()
+        }
     }
 }

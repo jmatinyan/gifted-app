@@ -1,8 +1,9 @@
 import Foundation
 import Observation
 
-/// Who is signed in. You sign in with a code GIFTED emails you, and the
-/// session is kept in the Keychain. Your name works without signing in.
+/// Who is signed in. You can sign in with Apple, Google, an email and
+/// password, or a code GIFTED emails you. The session is kept in the
+/// Keychain. Your name works without signing in.
 @Observable
 final class Account {
     private(set) var session: AuthSession?
@@ -32,7 +33,69 @@ final class Account {
         displayName.split(separator: " ").first.map(String.init)
     }
 
-    // MARK: Signing in
+    // MARK: Email and password
+
+    /// Makes a new account. Returns true when you're signed in right away, and
+    /// false when you need to type the code from the welcome email first.
+    func createAccount(name: String, email: String, password: String) async throws -> Bool {
+        let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !cleanName.isEmpty { displayName = cleanName }
+        guard let newSession = try await client.signUp(email: email, password: password, name: cleanName) else {
+            return false
+        }
+        set(newSession)
+        return true
+    }
+
+    func signIn(email: String, password: String) async throws {
+        set(try await client.signIn(email: email, password: password))
+    }
+
+    func confirmAccount(email: String, code: String) async throws {
+        set(try await client.confirmSignUp(email: email, code: code))
+    }
+
+    func resendConfirmation(to email: String) async throws {
+        try await client.resendConfirmation(to: email)
+    }
+
+    func sendPasswordReset(to email: String) async throws {
+        try await client.sendPasswordReset(to: email)
+    }
+
+    func resetPassword(email: String, code: String, newPassword: String) async throws {
+        set(try await client.resetPassword(email: email, code: code, newPassword: newPassword))
+    }
+
+    // MARK: Apple and Google
+
+    func signInWithApple(idToken: String, nonce: String, name: PersonNameComponents?) async throws {
+        set(try await client.signInWithApple(idToken: idToken, nonce: nonce))
+        // Apple only shares the name the very first time.
+        if displayName.isEmpty, let name {
+            displayName = PersonNameComponentsFormatter().string(from: name)
+        }
+    }
+
+    @MainActor
+    func signInWithGoogle() async throws {
+        let verifier = AuthCrypto.randomString()
+        let url = client.googleSignInURL(
+            redirect: WebSignIn.redirect,
+            codeChallenge: AuthCrypto.sha256Base64URL(verifier)
+        )
+        let web = WebSignIn()
+        let callback = try await web.open(url)
+        withExtendedLifetime(web) {}
+        let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        guard let code = items.first(where: { $0.name == "code" })?.value else {
+            let reason = items.first(where: { $0.name == "error_description" })?.value
+            throw SupabaseError.message(reason ?? "Google sign-in didn't finish. Try again.")
+        }
+        set(try await client.exchange(code: code, verifier: verifier))
+    }
+
+    // MARK: Email codes
 
     func sendCode(to email: String) async throws {
         try await client.sendCode(to: email)

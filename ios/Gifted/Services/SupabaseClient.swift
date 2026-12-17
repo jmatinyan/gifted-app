@@ -23,12 +23,15 @@ struct AuthSession: Codable, Equatable {
 enum SupabaseError: LocalizedError {
     case offline
     case signedOut
+    /// The account exists but its email hasn't been confirmed with a code yet.
+    case needsConfirming
     case message(String)
 
     var errorDescription: String? {
         switch self {
         case .offline: "GIFTED can't reach your account right now. Check your internet and try again."
         case .signedOut: "You're signed out. Sign in again to sync."
+        case .needsConfirming: "Confirm your email first. Type the code from the email GIFTED sent you."
         case .message(let text): text
         }
     }
@@ -38,7 +41,74 @@ enum SupabaseError: LocalizedError {
 struct SupabaseClient {
     private let session = URLSession.shared
 
-    // MARK: Signing in
+    // MARK: Email and password
+
+    /// Makes a new account. Returns a session right away, or nil when the
+    /// email has to be confirmed with a code first.
+    func signUp(email: String, password: String, name: String) async throws -> AuthSession? {
+        let data = try await send("auth/v1/signup", body: [
+            "email": email,
+            "password": password,
+            "data": ["name": name],
+        ])
+        return try? Self.decodeSession(data)
+    }
+
+    func signIn(email: String, password: String) async throws -> AuthSession {
+        try await sessionFrom("auth/v1/token?grant_type=password", body: ["email": email, "password": password])
+    }
+
+    /// Emails a code that lets you set a new password.
+    func sendPasswordReset(to email: String) async throws {
+        _ = try await send("auth/v1/recover", body: ["email": email])
+    }
+
+    /// Signs in with the reset code, then saves the new password.
+    func resetPassword(email: String, code: String, newPassword: String) async throws -> AuthSession {
+        let session = try await sessionFrom("auth/v1/verify", body: ["type": "recovery", "email": email, "token": code])
+        _ = try await send("auth/v1/user", method: "PUT", token: session.accessToken, body: ["password": newPassword])
+        return session
+    }
+
+    /// Confirms a new account with the code from its welcome email.
+    func confirmSignUp(email: String, code: String) async throws -> AuthSession {
+        try await sessionFrom("auth/v1/verify", body: ["type": "signup", "email": email, "token": code])
+    }
+
+    /// Sends the welcome email again.
+    func resendConfirmation(to email: String) async throws {
+        _ = try await send("auth/v1/resend", body: ["type": "signup", "email": email])
+    }
+
+    // MARK: Apple and Google
+
+    /// Trades Apple's identity token for a session.
+    func signInWithApple(idToken: String, nonce: String) async throws -> AuthSession {
+        try await sessionFrom("auth/v1/token?grant_type=id_token", body: [
+            "provider": "apple",
+            "id_token": idToken,
+            "nonce": nonce,
+        ])
+    }
+
+    /// The page that starts Google sign-in. It comes back to the app with a code.
+    func googleSignInURL(redirect: String, codeChallenge: String) -> URL {
+        var parts = URLComponents(url: SupabaseConfig.url.appendingPathComponent("auth/v1/authorize"), resolvingAgainstBaseURL: false)!
+        parts.queryItems = [
+            URLQueryItem(name: "provider", value: "google"),
+            URLQueryItem(name: "redirect_to", value: redirect),
+            URLQueryItem(name: "code_challenge", value: codeChallenge),
+            URLQueryItem(name: "code_challenge_method", value: "s256"),
+        ]
+        return parts.url!
+    }
+
+    /// Trades the code Google sign-in returned for a session.
+    func exchange(code: String, verifier: String) async throws -> AuthSession {
+        try await sessionFrom("auth/v1/token?grant_type=pkce", body: ["auth_code": code, "code_verifier": verifier])
+    }
+
+    // MARK: Email codes
 
     /// Emails a sign-in code. New emails get an account made for them.
     func sendCode(to email: String) async throws {
@@ -121,10 +191,14 @@ struct SupabaseClient {
         let msg: String?
         let message: String?
         let error_description: String?
+        let error_code: String?
     }
 
     private func sessionFrom(_ path: String, body: [String: Any]) async throws -> AuthSession {
-        let data = try await send(path, body: body)
+        try Self.decodeSession(try await send(path, body: body))
+    }
+
+    private static func decodeSession(_ data: Data) throws -> AuthSession {
         let reply = try JSONDecoder().decode(SessionReply.self, from: data)
         return AuthSession(
             accessToken: reply.access_token,
@@ -170,14 +244,29 @@ struct SupabaseClient {
             if status == 401, token != nil { throw SupabaseError.signedOut }
             let reply = try? JSONDecoder().decode(ErrorReply.self, from: data)
             let text = reply?.msg ?? reply?.error_description ?? reply?.message
-            throw SupabaseError.message(Self.friendly(text, status: status))
+            if reply?.error_code == "email_not_confirmed" || (text ?? "").lowercased().contains("not confirmed") {
+                throw SupabaseError.needsConfirming
+            }
+            throw SupabaseError.message(Self.friendly(text, code: reply?.error_code, status: status))
         }
         return data
     }
 
     /// Turns Supabase's wording into something a person can act on.
-    private static func friendly(_ text: String?, status: Int) -> String {
+    private static func friendly(_ text: String?, code: String?, status: Int) -> String {
         let lower = (text ?? "").lowercased()
+        if code == "invalid_credentials" || lower.contains("invalid login") {
+            return "That email and password don't match. Check them, or reset your password."
+        }
+        if code == "user_already_exists" || code == "email_exists" || lower.contains("already registered") {
+            return "There's already an account with that email. Sign in instead."
+        }
+        if code == "weak_password" || lower.contains("password should") {
+            return "Pick a longer password, at least 8 characters."
+        }
+        if code == "provider_disabled" || lower.contains("provider is not enabled") {
+            return "That way of signing in isn't turned on yet."
+        }
         if status == 429 || lower.contains("rate limit") || lower.contains("seconds") {
             return "Too many codes were sent just now. Wait a minute, then try again."
         }
