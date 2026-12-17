@@ -6,6 +6,9 @@ struct RootView: View {
     @Environment(Account.self) private var account
     @Environment(CloudSync.self) private var sync
     @State private var keyboard = KeyboardObserver()
+    /// Tabs you've opened at least once. They stay built, so going back to one
+    /// (the map most of all) doesn't build it again from scratch.
+    @State private var opened: Set<AppTab> = []
 
     /// The welcome page has no nav bar, and the bar steps aside while you type
     /// so it never sits on top of the keyboard or the box you're typing in.
@@ -66,11 +69,29 @@ struct RootView: View {
         }
     }
 
-    @ViewBuilder
     private var tabContent: some View {
+        ZStack {
+            ForEach(AppTab.allCases, id: \.self) { tab in
+                let isOn = tab == router.tab
+                if isOn || opened.contains(tab) {
+                    screen(for: tab)
+                        .opacity(isOn ? 1 : 0)
+                        .allowsHitTesting(isOn)
+                        .accessibilityHidden(!isOn)
+                        .environment(\.isActiveTab, isOn)
+                }
+            }
+        }
+        .onChange(of: router.tab, initial: true) { _, tab in
+            opened.insert(tab)
+        }
+    }
+
+    @ViewBuilder
+    private func screen(for tab: AppTab) -> some View {
         @Bindable var router = router
 
-        switch router.tab {
+        switch tab {
         case .gift:
             NavigationStack(path: $router.giftPath) {
                 HomeView()

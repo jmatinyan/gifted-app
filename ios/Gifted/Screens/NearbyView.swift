@@ -6,6 +6,7 @@ import SwiftUI
 struct NearbyView: View {
     @Environment(Router.self) private var router
     @Environment(\.openURL) private var openURL
+    @Environment(\.isActiveTab) private var isActiveTab
 
     @State private var position: MapCameraPosition = .userLocation(fallback: .automatic)
     @State private var region: MKCoordinateRegion?
@@ -53,7 +54,10 @@ struct NearbyView: View {
         }
         .animation(.snappy, value: selection)
         .task(id: query) { await search() }
-        .onAppear { locator.start() }
+        // Location only runs while the map is on show, so it doesn't wear the phone down.
+        .onChange(of: isActiveTab, initial: true) { _, active in
+            if active { locator.start() } else { locator.stop() }
+        }
     }
 
     private var header: some View {
@@ -204,19 +208,28 @@ private struct StoreCard: View {
 @Observable
 final class Locator: NSObject, CLLocationManagerDelegate {
     private let manager = CLLocationManager()
+    @ObservationIgnored private var wanted = false
     private(set) var location: CLLocation?
 
     override init() {
         super.init()
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+        // Only updates after you move about 50 meters, not every second.
+        manager.distanceFilter = 50
     }
 
     func start() {
+        wanted = true
         if manager.authorizationStatus == .notDetermined {
             manager.requestWhenInUseAuthorization()
         }
         manager.startUpdatingLocation()
+    }
+
+    func stop() {
+        wanted = false
+        manager.stopUpdatingLocation()
     }
 
     func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
@@ -224,6 +237,7 @@ final class Locator: NSObject, CLLocationManagerDelegate {
     }
 
     func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        guard wanted else { return }
         if manager.authorizationStatus == .authorizedWhenInUse || manager.authorizationStatus == .authorizedAlways {
             manager.startUpdatingLocation()
         }

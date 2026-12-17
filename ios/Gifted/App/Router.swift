@@ -40,6 +40,19 @@ struct PrintJob: Identifiable {
     var personID: UUID?
 }
 
+/// Tells a screen whether its tab is the one on show. Tabs stay alive in the
+/// background so switching back is instant, and hidden ones use this to rest.
+private struct ActiveTabKey: EnvironmentKey {
+    static let defaultValue = true
+}
+
+extension EnvironmentValues {
+    var isActiveTab: Bool {
+        get { self[ActiveTabKey.self] }
+        set { self[ActiveTabKey.self] = newValue }
+    }
+}
+
 /// Which tab is open and where each tab's stack is.
 @Observable
 final class Router {

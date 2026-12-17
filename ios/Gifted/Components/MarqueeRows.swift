@@ -32,6 +32,8 @@ struct MarqueeRows<Item: Hashable, Cell: View>: View {
     }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isActiveTab) private var isActiveTab
+    @State private var isOnScreen = true
 
     @State private var start = Date.now
     @State private var pausedTotal: TimeInterval = 0
@@ -45,8 +47,9 @@ struct MarqueeRows<Item: Hashable, Cell: View>: View {
     @GestureState private var touching = false
 
     /// The rows hold still while you drag them and while the keyboard is up,
-    /// so typing never has to share the phone with the moving rows.
-    private var isHeld: Bool { isDragging || keyboard.isVisible }
+    /// so typing never has to share the phone with the moving rows. They also
+    /// rest while another tab or screen is in front, since nobody can see them.
+    private var isHeld: Bool { isDragging || keyboard.isVisible || !isActiveTab || !isOnScreen }
 
     /// Copies of each row laid end to end, so there is never a gap on screen.
     private let copies = 3
@@ -63,6 +66,8 @@ struct MarqueeRows<Item: Hashable, Cell: View>: View {
             }
         }
         .simultaneousGesture(drag)
+        .onAppear { isOnScreen = true }
+        .onDisappear { isOnScreen = false }
         .onChange(of: touching) { _, isTouching in
             if !isTouching { finishDrag() }
         }
