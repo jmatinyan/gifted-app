@@ -65,22 +65,28 @@ struct MarqueeRows<Item: Hashable, Cell: View>: View {
     private func row(_ index: Int, shift: CGFloat) -> some View {
         let width = widths[index] ?? 0
         let x = width > 0 ? -width + positiveRemainder(shift, width) : 0
-        return HStack(spacing: 0) {
-            ForEach(0..<copies, id: \.self) { copy in
-                strip(rows[index])
-                    .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
-                        if copy == 1 { widths[index] = newWidth }
+        // The row's own size comes from this clear strip, so the long line of copies
+        // in the overlay never makes the screen wider than the phone.
+        return Color.clear
+            .frame(maxWidth: .infinity)
+            .frame(height: rowHeight + 2)
+            .contentShape(Rectangle())
+            .overlay(alignment: .leading) {
+                HStack(spacing: 0) {
+                    ForEach(0..<copies, id: \.self) { copy in
+                        strip(rows[index])
+                            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
+                                if copy == 1 { widths[index] = newWidth }
+                            }
+                            // VoiceOver reads one copy of each row.
+                            .accessibilityHidden(copy != 1)
                     }
-                    // VoiceOver reads one copy of each row.
-                    .accessibilityHidden(copy != 1)
+                }
+                .fixedSize()
+                .offset(x: x)
+                .transaction { $0.animation = nil }
             }
-        }
-        .fixedSize()
-        .offset(x: x)
-        .transaction { $0.animation = nil }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .frame(height: rowHeight + 2)
-        .clipped()
+            .clipped()
     }
 
     private func strip(_ items: [Item]) -> some View {
