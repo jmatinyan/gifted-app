@@ -3,6 +3,8 @@ import SwiftUI
 struct RootView: View {
     @Environment(Router.self) private var router
     @Environment(GiftedStore.self) private var store
+    @Environment(Account.self) private var account
+    @Environment(CloudSync.self) private var sync
     @State private var keyboard = KeyboardObserver()
 
     /// The welcome page has no nav bar, and the bar steps aside while you type
@@ -26,6 +28,8 @@ struct RootView: View {
         .background(Palette.kraft.ignoresSafeArea())
         .preferredColorScheme(.light)
         .dismissesKeyboardOnTap()
+        // Syncs when the app opens and again whenever someone signs in.
+        .task(id: account.session?.userID) { await sync.syncNow() }
     }
 
     private var navBar: some View {

@@ -39,14 +39,20 @@ struct MarqueeRows<Item: Hashable, Cell: View>: View {
     @State private var dragOffset: CGFloat = 0
     @State private var liveDrag: CGFloat = 0
     @State private var axis: Axis?
+    @State private var isDragging = false
     @State private var widths: [Int: CGFloat] = [:]
+    @State private var keyboard = KeyboardObserver()
     @GestureState private var touching = false
+
+    /// The rows hold still while you drag them and while the keyboard is up,
+    /// so typing never has to share the phone with the moving rows.
+    private var isHeld: Bool { isDragging || keyboard.isVisible }
 
     /// Copies of each row laid end to end, so there is never a gap on screen.
     private let copies = 4
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion || pausedSince != nil)) { context in
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || pausedSince != nil)) { context in
             let time = self.elapsed(at: context.date)
             VStack(spacing: rowSpacing) {
                 ForEach(rows.indices, id: \.self) { index in
@@ -57,6 +63,14 @@ struct MarqueeRows<Item: Hashable, Cell: View>: View {
         .simultaneousGesture(drag)
         .onChange(of: touching) { _, isTouching in
             if !isTouching { finishDrag() }
+        }
+        .onChange(of: isHeld) { _, held in
+            if held {
+                pausedSince = pausedSince ?? .now
+            } else if let since = pausedSince {
+                pausedTotal += Date.now.timeIntervalSince(since)
+                pausedSince = nil
+            }
         }
     }
 
@@ -123,7 +137,7 @@ struct MarqueeRows<Item: Hashable, Cell: View>: View {
                 if axis == nil {
                     let sideways = abs(value.translation.width) > abs(value.translation.height)
                     axis = sideways ? .horizontal : .vertical
-                    if sideways { pausedSince = .now }
+                    if sideways { isDragging = true }
                 }
                 guard axis == .horizontal else { return }
                 liveDrag = value.translation.width
@@ -138,10 +152,7 @@ struct MarqueeRows<Item: Hashable, Cell: View>: View {
     private func finishDrag() {
         dragOffset += liveDrag
         liveDrag = 0
-        if let since = pausedSince {
-            pausedTotal += Date.now.timeIntervalSince(since)
-            pausedSince = nil
-        }
+        isDragging = false
         axis = nil
     }
 

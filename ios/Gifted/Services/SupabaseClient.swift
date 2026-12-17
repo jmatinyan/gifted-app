@@ -1,0 +1,192 @@
+import Foundation
+
+/// Where GIFTED's accounts and synced data live.
+/// The publishable key is made to ship inside apps. The database's row level
+/// security keeps each person's people and receipts to themselves.
+enum SupabaseConfig {
+    static let url = URL(string: "https://sbadxyxnokkuvbyjcpjc.supabase.co")!
+    static let publishableKey = "sb_publishable_LwOhCcEgjQhlWpRtOWi2Sw_0lfX2iuP"
+}
+
+/// A signed-in session. Saved in the Keychain by Account.
+struct AuthSession: Codable, Equatable {
+    var accessToken: String
+    var refreshToken: String
+    var expiresAt: Date
+    var userID: String
+    var email: String?
+
+    /// True a minute before the access token runs out, so it gets refreshed in time.
+    var needsRefresh: Bool { expiresAt.timeIntervalSinceNow < 60 }
+}
+
+enum SupabaseError: LocalizedError {
+    case offline
+    case signedOut
+    case message(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .offline: "GIFTED can't reach your account right now. Check your internet and try again."
+        case .signedOut: "You're signed out. Sign in again to sync."
+        case .message(let text): text
+        }
+    }
+}
+
+/// Talks to Supabase's web API directly, so the app needs no extra packages.
+struct SupabaseClient {
+    private let session = URLSession.shared
+
+    // MARK: Signing in
+
+    /// Emails a sign-in code. New emails get an account made for them.
+    func sendCode(to email: String) async throws {
+        _ = try await send("auth/v1/otp", body: ["email": email, "create_user": true])
+    }
+
+    /// Trades the emailed code for a session.
+    func verify(email: String, code: String) async throws -> AuthSession {
+        do {
+            return try await sessionFrom("auth/v1/verify", body: ["type": "email", "email": email, "token": code])
+        } catch SupabaseError.message {
+            // A brand new account's first code can come from the sign-up email.
+            return try await sessionFrom("auth/v1/verify", body: ["type": "signup", "email": email, "token": code])
+        }
+    }
+
+    func refresh(_ old: AuthSession) async throws -> AuthSession {
+        try await sessionFrom("auth/v1/token?grant_type=refresh_token", body: ["refresh_token": old.refreshToken])
+    }
+
+    func signOut(token: String) async {
+        _ = try? await send("auth/v1/logout", token: token, body: [:])
+    }
+
+    /// Deletes the account and, with it, everything synced to it.
+    func deleteAccount(token: String) async throws {
+        _ = try await send("rest/v1/rpc/delete_my_account", token: token, body: [:])
+    }
+
+    // MARK: Data
+
+    /// Reads every row of a table that belongs to the signed-in person.
+    func fetch<T: Decodable>(_ table: String, token: String) async throws -> [T] {
+        let data = try await send("rest/v1/\(table)?select=data", method: "GET", token: token)
+        return try JSONDecoder().decode([Row<T>].self, from: data).map(\.data)
+    }
+
+    /// Adds new rows and updates ones that are already there.
+    func upsert<T: Encodable & Identifiable>(_ table: String, _ items: [T], token: String) async throws where T.ID == UUID {
+        guard !items.isEmpty else { return }
+        let rows = items.map { UploadRow(id: $0.id, data: $0) }
+        _ = try await send(
+            "rest/v1/\(table)",
+            token: token,
+            json: try JSONEncoder().encode(rows),
+            prefer: "resolution=merge-duplicates,return=minimal"
+        )
+    }
+
+    /// Removes the person's rows that aren't in the list anymore.
+    func deleteMissing(_ table: String, keeping ids: [UUID], userID: String, token: String) async throws {
+        var path = "rest/v1/\(table)?user_id=eq.\(userID)"
+        if !ids.isEmpty {
+            path += "&id=not.in.(\(ids.map(\.uuidString).joined(separator: ",")))"
+        }
+        _ = try await send(path, method: "DELETE", token: token)
+    }
+
+    // MARK: Requests
+
+    private struct Row<T: Decodable>: Decodable { let data: T }
+
+    private struct UploadRow<T: Encodable>: Encodable {
+        let id: UUID
+        let data: T
+    }
+
+    private struct SessionReply: Decodable {
+        struct User: Decodable {
+            let id: String
+            let email: String?
+        }
+        let access_token: String
+        let refresh_token: String
+        let expires_in: Double
+        let user: User
+    }
+
+    private struct ErrorReply: Decodable {
+        let msg: String?
+        let message: String?
+        let error_description: String?
+    }
+
+    private func sessionFrom(_ path: String, body: [String: Any]) async throws -> AuthSession {
+        let data = try await send(path, body: body)
+        let reply = try JSONDecoder().decode(SessionReply.self, from: data)
+        return AuthSession(
+            accessToken: reply.access_token,
+            refreshToken: reply.refresh_token,
+            expiresAt: Date.now.addingTimeInterval(reply.expires_in),
+            userID: reply.user.id,
+            email: reply.user.email
+        )
+    }
+
+    private func send(
+        _ path: String,
+        method: String = "POST",
+        token: String? = nil,
+        body: [String: Any]? = nil,
+        json: Data? = nil,
+        prefer: String? = nil
+    ) async throws -> Data {
+        guard let url = URL(string: path, relativeTo: SupabaseConfig.url) else {
+            throw SupabaseError.message("That request didn't make sense.")
+        }
+        var request = URLRequest(url: url, timeoutInterval: 20)
+        request.httpMethod = method
+        request.setValue(SupabaseConfig.publishableKey, forHTTPHeaderField: "apikey")
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        if let prefer { request.setValue(prefer, forHTTPHeaderField: "Prefer") }
+        if let body { request.httpBody = try JSONSerialization.data(withJSONObject: body) }
+        if let json { request.httpBody = json }
+        if request.httpBody != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
+
+        let data: Data
+        let response: URLResponse
+        do {
+            (data, response) = try await session.data(for: request)
+        } catch let error as URLError where error.code == .cancelled {
+            throw CancellationError()
+        } catch {
+            throw SupabaseError.offline
+        }
+
+        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+        guard (200..<300).contains(status) else {
+            if status == 401, token != nil { throw SupabaseError.signedOut }
+            let reply = try? JSONDecoder().decode(ErrorReply.self, from: data)
+            let text = reply?.msg ?? reply?.error_description ?? reply?.message
+            throw SupabaseError.message(Self.friendly(text, status: status))
+        }
+        return data
+    }
+
+    /// Turns Supabase's wording into something a person can act on.
+    private static func friendly(_ text: String?, status: Int) -> String {
+        let lower = (text ?? "").lowercased()
+        if status == 429 || lower.contains("rate limit") || lower.contains("seconds") {
+            return "Too many codes were sent just now. Wait a minute, then try again."
+        }
+        if lower.contains("expired") || lower.contains("invalid") {
+            return "That code didn't work. Check it, or send yourself a new one."
+        }
+        if lower.contains("email") && lower.contains("valid") {
+            return "That email doesn't look right."
+        }
+        return text ?? "Something went wrong with your account. Try again."
+    }
+}

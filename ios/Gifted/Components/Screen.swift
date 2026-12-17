@@ -32,9 +32,8 @@ struct ScreenTitle: View {
     }
 }
 
-/// Sign in with Apple, with Google and email shown for later.
+/// Sign in with an emailed code. Apple and Google are shown for later.
 struct SignInPanel: View {
-    @Environment(Account.self) private var account
     var title = "Save your gifts"
     var subtitle = "Sign in to keep your receipts and people safe if you change phones."
 
@@ -51,7 +50,18 @@ struct SignInPanel: View {
             }
             .padding(.bottom, 4)
 
-            AppleSignInButton()
+            EmailSignIn()
+
+            Text("or")
+                .font(.giftedText(13))
+                .foregroundStyle(Palette.ink)
+
+            Button {} label: {
+                Label("Continue with Apple", systemImage: "apple.logo")
+            }
+            .buttonStyle(.giftedSecondary)
+            .disabled(true)
+            .overlay(alignment: .trailing) { SoonBadge().padding(.trailing, 12) }
 
             Button {} label: {
                 Label("Continue with Google", systemImage: "g.circle")
@@ -59,20 +69,6 @@ struct SignInPanel: View {
             .buttonStyle(.giftedSecondary)
             .disabled(true)
             .overlay(alignment: .trailing) { SoonBadge().padding(.trailing, 12) }
-
-            Button {} label: {
-                Label("Continue with email", systemImage: "envelope")
-            }
-            .buttonStyle(.giftedSecondary)
-            .disabled(true)
-            .overlay(alignment: .trailing) { SoonBadge().padding(.trailing, 12) }
-
-            if let error = account.lastError {
-                Text(error)
-                    .font(.giftedText(13))
-                    .foregroundStyle(Palette.deepPink)
-                    .multilineTextAlignment(.center)
-            }
         }
     }
 }

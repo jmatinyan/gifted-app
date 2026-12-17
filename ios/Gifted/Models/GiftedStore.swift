@@ -19,6 +19,9 @@ final class GiftedStore {
 
     private let fileURL: URL
 
+    /// Called after every save, so CloudSync can send the change to your account.
+    @ObservationIgnored var didSave: (() -> Void)?
+
     init(fileURL: URL? = nil) {
         if let fileURL {
             self.fileURL = fileURL
@@ -157,6 +160,19 @@ final class GiftedStore {
         return added
     }
 
+    /// Adds people and receipts from your account that this phone doesn't have yet.
+    /// When both have the same one, this phone's copy wins, since it's the newest.
+    func merge(people remotePeople: [Person], receipts remoteReceipts: [Receipt]) {
+        let localPeople = Set(people.map(\.id))
+        let localReceipts = Set(receipts.map(\.id))
+        people += remotePeople.filter { !localPeople.contains($0.id) }
+        receipts += remoteReceipts.filter { !localReceipts.contains($0.id) }
+        people.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        nextReceiptNumber = max(nextReceiptNumber, (receipts.map(\.number).max() ?? 0) + 1)
+        if !people.isEmpty || !receipts.isEmpty { hasOnboarded = true }
+        save()
+    }
+
     /// Removes every person and receipt and shows the welcome page again.
     func deleteEverything() {
         people = []
@@ -185,5 +201,6 @@ final class GiftedStore {
         } catch {
             print("GIFTED couldn't save: \(error)")
         }
+        didSave?()
     }
 }

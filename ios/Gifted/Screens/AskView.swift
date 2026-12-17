@@ -18,27 +18,45 @@ struct AskView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 30) {
-                HStack(alignment: .top) {
-                    ScreenTitle(title: "Tell me about them", subtitle: "The more you share, the better the picks.")
-                    CloseButton { dismiss() }
-                        .padding(.top, -6)
-                        .padding(.trailing, -10)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 30) {
+                    HStack(alignment: .top) {
+                        ScreenTitle(title: "Tell me about them", subtitle: "The more you share, the better the picks.")
+                        CloseButton { dismiss() }
+                            .padding(.top, -6)
+                            .padding(.trailing, -10)
+                    }
+                    NameSection(form: form, focused: $focused)
+                        .id(AskField.name)
+                    RelationshipSection(form: form)
+                    AgeSection(form: form)
+                    OccasionSection(form: form, focused: $focused)
+                    VibeSection(form: form)
+                    BudgetSection(form: form)
+                    DetailsSection(form: form, focused: $focused)
+                        .id(AskField.details)
+                    PrintSection(form: form, action: printPicks)
                 }
-                NameSection(form: form, focused: $focused)
-                RelationshipSection(form: form)
-                AgeSection(form: form)
-                OccasionSection(form: form, focused: $focused)
-                VibeSection(form: form)
-                BudgetSection(form: form)
-                DetailsSection(form: form, focused: $focused)
-                PrintSection(form: form, action: printPicks)
+                .padding(.horizontal, 20)
+                .padding(.vertical, 16)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
+            .scrollDismissesKeyboard(.immediately)
+            // Keeps the box you're typing in above the keyboard, even as the details box grows.
+            .onChange(of: focused) { _, field in
+                guard let field else { return }
+                Task {
+                    // Waits for the keyboard to finish sliding up first.
+                    try? await Task.sleep(for: .milliseconds(350))
+                    withAnimation(.easeOut(duration: 0.25)) {
+                        proxy.scrollTo(field, anchor: field == .details ? .bottom : .center)
+                    }
+                }
+            }
+            .onChange(of: form.details) { _, _ in
+                if focused == .details { proxy.scrollTo(AskField.details, anchor: .bottom) }
+            }
         }
-        .scrollDismissesKeyboard(.immediately)
         .toolbar(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
@@ -169,6 +187,7 @@ private struct OccasionSection: View {
                     .submitLabel(.done)
                     .onSubmit { focused.wrappedValue = nil }
                     .focused(focused, equals: .other)
+                    .id(AskField.other)
                     .padding(.horizontal, 14)
                     .frame(height: 44)
                     .background(Palette.paper, in: RoundedRectangle(cornerRadius: 10))

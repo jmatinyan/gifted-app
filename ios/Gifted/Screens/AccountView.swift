@@ -5,11 +5,14 @@ struct AccountView: View {
     @Environment(Account.self) private var account
     @Environment(GiftedStore.self) private var store
     @Environment(Router.self) private var router
+    @Environment(CloudSync.self) private var sync
     @Environment(\.dismiss) private var dismiss
 
     @State private var server = ServerSettings.shared
     @State private var testState = TestState.idle
     @State private var confirmDelete = false
+    @State private var isDeleting = false
+    @State private var deleteProblem: String?
 
     private enum TestState: Equatable {
         case idle
@@ -48,9 +51,19 @@ struct AccountView: View {
                     Text("GIFTED uses your name to greet you and to sign thank-you notes.")
                 }
 
-                Section("Sign in") {
+                Section {
                     if account.isSignedIn {
-                        LabeledContent("Signed in with Apple", value: account.user?.email ?? "Private email")
+                        LabeledContent("Email", value: account.email ?? "")
+                        Button {
+                            Task { await sync.syncNow() }
+                        } label: {
+                            HStack {
+                                Text("Sync now")
+                                Spacer()
+                                if sync.isSyncing { ProgressView().controlSize(.small) }
+                            }
+                        }
+                        .disabled(sync.isSyncing)
                         Button("Sign out", role: .destructive) { account.signOut() }
                     } else {
                         SignInPanel(
@@ -59,6 +72,18 @@ struct AccountView: View {
                         )
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
+                    }
+                } header: {
+                    Text("Sign in")
+                } footer: {
+                    if account.isSignedIn {
+                        if let problem = sync.problem {
+                            Text(problem).foregroundStyle(Palette.deepPink)
+                        } else if let lastSynced = sync.lastSynced {
+                            Text("Last synced \(lastSynced.formatted(.relative(presentation: .named))).")
+                        } else {
+                            Text("Your people and receipts sync to your account.")
+                        }
                     }
                 }
 
@@ -107,11 +132,27 @@ struct AccountView: View {
                 Section {
                     LabeledContent("People", value: "\(store.people.count)")
                     LabeledContent("Saved receipts", value: "\(store.savedReceipts.count)")
-                    Button("Delete all my data", role: .destructive) { confirmDelete = true }
+                    Button {
+                        confirmDelete = true
+                    } label: {
+                        HStack {
+                            Text("Delete all my data")
+                            Spacer()
+                            if isDeleting { ProgressView().controlSize(.small) }
+                        }
+                    }
+                    .foregroundStyle(.red)
+                    .disabled(isDeleting)
                 } header: {
                     Text("Your data")
                 } footer: {
-                    Text("Everything is kept on this phone for now.")
+                    if let deleteProblem {
+                        Text(deleteProblem).foregroundStyle(Palette.deepPink)
+                    } else if account.isSignedIn {
+                        Text("Kept on this phone and in your account, so it follows you to a new phone.")
+                    } else {
+                        Text("Kept on this phone only. Sign in to keep a copy in your account.")
+                    }
                 }
             }
             .scrollContentBackground(.hidden)
@@ -128,13 +169,12 @@ struct AccountView: View {
             }
             .confirmationDialog("Delete all your data?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete everything", role: .destructive) {
-                    store.deleteEverything()
-                    account.forgetEverything()
-                    router.backToGiftHome()
-                    dismiss()
+                    Task { await deleteEverything() }
                 }
             } message: {
-                Text("This removes every person and receipt from this phone and signs you out. It can't be undone.")
+                Text(account.isSignedIn
+                     ? "This deletes your account and removes every person and receipt from this phone and from your account. It can't be undone."
+                     : "This removes every person and receipt from this phone. It can't be undone.")
             }
         }
     }
@@ -145,7 +185,30 @@ struct AccountView: View {
     }
 
     private var statusLine: String {
-        account.isSignedIn ? "Signed in with Apple" : "Not signed in. Your gifts stay on this phone."
+        account.isSignedIn ? "Signed in. Your gifts are backed up." : "Not signed in. Your gifts stay on this phone."
+    }
+
+    /// Deletes the account first when signed in, so nothing is left behind
+    /// in the cloud. Then clears this phone.
+    private func deleteEverything() async {
+        isDeleting = true
+        deleteProblem = nil
+        if account.isSignedIn {
+            sync.cancelPending()
+            do {
+                try await account.deleteAccount()
+            } catch {
+                deleteProblem = (error as? LocalizedError)?.errorDescription
+                    ?? "Your account couldn't be deleted. Nothing was removed. Try again."
+                isDeleting = false
+                return
+            }
+        }
+        store.deleteEverything()
+        account.forgetEverything()
+        isDeleting = false
+        router.backToGiftHome()
+        dismiss()
     }
 
     @ViewBuilder
