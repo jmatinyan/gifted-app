@@ -23,7 +23,7 @@ struct AuthSession: Codable, Equatable {
 enum SupabaseError: LocalizedError {
     case offline
     case signedOut
-    /// The account exists but its email hasn't been confirmed with a code yet.
+    /// The account exists but its email hasn't been confirmed yet.
     case needsConfirming
     case message(String)
 
@@ -31,7 +31,7 @@ enum SupabaseError: LocalizedError {
         switch self {
         case .offline: "GIFTED can't reach your account right now. Check your internet and try again."
         case .signedOut: "You're signed out. Sign in again to sync."
-        case .needsConfirming: "Confirm your email first. Type the code from the email GIFTED sent you."
+        case .needsConfirming: "Confirm your email first. Tap the link in the email GIFTED sent you."
         case .message(let text): text
         }
     }
@@ -43,10 +43,19 @@ struct SupabaseClient {
 
     // MARK: Email and password
 
+    /// Where links in GIFTED's emails send you: back into the app.
+    static let emailLinkReturn = "gifted://auth-callback"
+
+    /// Adds the return link, so tapping the link in an email opens the app.
+    private static func returning(_ path: String) -> String {
+        let value = emailLinkReturn.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? emailLinkReturn
+        return path + (path.contains("?") ? "&" : "?") + "redirect_to=" + value
+    }
+
     /// Makes a new account. Returns a session right away, or nil when the
-    /// email has to be confirmed with a code first.
+    /// email has to be confirmed with the link in the welcome email first.
     func signUp(email: String, password: String, name: String) async throws -> AuthSession? {
-        let data = try await send("auth/v1/signup", body: [
+        let data = try await send(Self.returning("auth/v1/signup"), body: [
             "email": email,
             "password": password,
             "data": ["name": name],
@@ -58,26 +67,31 @@ struct SupabaseClient {
         try await sessionFrom("auth/v1/token?grant_type=password", body: ["email": email, "password": password])
     }
 
-    /// Emails a code that lets you set a new password.
+    /// Emails a link that opens the app so you can set a new password.
     func sendPasswordReset(to email: String) async throws {
-        _ = try await send("auth/v1/recover", body: ["email": email])
+        _ = try await send(Self.returning("auth/v1/recover"), body: ["email": email])
     }
 
-    /// Signs in with the reset code, then saves the new password.
-    func resetPassword(email: String, code: String, newPassword: String) async throws -> AuthSession {
-        let session = try await sessionFrom("auth/v1/verify", body: ["type": "recovery", "email": email, "token": code])
-        _ = try await send("auth/v1/user", method: "PUT", token: session.accessToken, body: ["password": newPassword])
-        return session
-    }
-
-    /// Confirms a new account with the code from its welcome email.
-    func confirmSignUp(email: String, code: String) async throws -> AuthSession {
-        try await sessionFrom("auth/v1/verify", body: ["type": "signup", "email": email, "token": code])
+    /// Saves a new password for the signed-in person.
+    func setPassword(_ newPassword: String, token: String) async throws {
+        _ = try await send("auth/v1/user", method: "PUT", token: token, body: ["password": newPassword])
     }
 
     /// Sends the welcome email again.
     func resendConfirmation(to email: String) async throws {
-        _ = try await send("auth/v1/resend", body: ["type": "signup", "email": email])
+        _ = try await send(Self.returning("auth/v1/resend"), body: ["type": "signup", "email": email])
+    }
+
+    /// Emails a one-time link that signs you in. New emails get an account made for them.
+    func sendSignInLink(to email: String) async throws {
+        _ = try await send(Self.returning("auth/v1/otp"), body: ["email": email, "create_user": true])
+    }
+
+    /// Who a fresh token from an email link belongs to.
+    func user(token: String) async throws -> (id: String, email: String?) {
+        let data = try await send("auth/v1/user", method: "GET", token: token)
+        let user = try JSONDecoder().decode(SessionReply.User.self, from: data)
+        return (user.id, user.email)
     }
 
     // MARK: Apple and Google
@@ -106,23 +120,6 @@ struct SupabaseClient {
     /// Trades the code Google sign-in returned for a session.
     func exchange(code: String, verifier: String) async throws -> AuthSession {
         try await sessionFrom("auth/v1/token?grant_type=pkce", body: ["auth_code": code, "code_verifier": verifier])
-    }
-
-    // MARK: Email codes
-
-    /// Emails a sign-in code. New emails get an account made for them.
-    func sendCode(to email: String) async throws {
-        _ = try await send("auth/v1/otp", body: ["email": email, "create_user": true])
-    }
-
-    /// Trades the emailed code for a session.
-    func verify(email: String, code: String) async throws -> AuthSession {
-        do {
-            return try await sessionFrom("auth/v1/verify", body: ["type": "email", "email": email, "token": code])
-        } catch SupabaseError.message {
-            // A brand new account's first code can come from the sign-up email.
-            return try await sessionFrom("auth/v1/verify", body: ["type": "signup", "email": email, "token": code])
-        }
     }
 
     func refresh(_ old: AuthSession) async throws -> AuthSession {
@@ -268,10 +265,10 @@ struct SupabaseClient {
             return "That way of signing in isn't turned on yet."
         }
         if status == 429 || lower.contains("rate limit") || lower.contains("seconds") {
-            return "Too many codes were sent just now. Wait a minute, then try again."
+            return "Too many emails were sent just now. Wait a few minutes, then try again."
         }
         if lower.contains("expired") || lower.contains("invalid") {
-            return "That code didn't work. Check it, or send yourself a new one."
+            return "That link didn't work or ran out. Send yourself a new one."
         }
         if lower.contains("email") && lower.contains("valid") {
             return "That email doesn't look right."

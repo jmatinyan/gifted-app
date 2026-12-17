@@ -2,6 +2,18 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<!-- Lets links in GIFTED's emails, and Google sign-in, come back to the app. -->
+			<key>CFBundleURLName</key>
+			<string>com.jmatinyan.gifted.auth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>gifted</string>
+			</array>
+		</dict>
+	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<!-- Lets the app reach the GIFTED server on your Mac while you test.

@@ -13,6 +13,7 @@ struct RootView: View {
 
     var body: some View {
         @Bindable var router = router
+        @Bindable var account = account
 
         // The screens sit above the bar instead of under it, so nothing can hide behind it.
         VStack(spacing: 0) {
@@ -30,6 +31,25 @@ struct RootView: View {
         .dismissesKeyboardOnTap()
         // Syncs when the app opens and again whenever someone signs in.
         .task(id: account.session?.userID) { await sync.syncNow() }
+        // Links in GIFTED's emails (welcome, sign-in, password reset) open here.
+        .onOpenURL { url in
+            Task { await account.handle(url) }
+        }
+        .sheet(isPresented: $account.needsNewPassword) {
+            NewPasswordSheet()
+                .environment(account)
+        }
+        .alert(
+            "That email link didn't work",
+            isPresented: Binding(
+                get: { account.linkProblem != nil },
+                set: { if !$0 { account.linkProblem = nil } }
+            )
+        ) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(account.linkProblem ?? "")
+        }
     }
 
     private var navBar: some View {

@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Email sign-in: sign in with a password, create an account, reset a
-/// forgotten password, or get a one-time code by email instead.
+/// forgotten password, or get a one-time sign-in link by email instead.
+/// Links in GIFTED's emails open the app and finish signing you in.
 struct EmailSignIn: View {
     @Environment(Account.self) private var account
 
@@ -9,7 +10,6 @@ struct EmailSignIn: View {
     @State private var name = ""
     @State private var email = ""
     @State private var password = ""
-    @State private var code = ""
     @State private var isWorking = false
     @State private var problem: String?
     @State private var note: String?
@@ -18,14 +18,16 @@ struct EmailSignIn: View {
     private enum Mode {
         case signIn          // email and password
         case create          // name, email and password
-        case confirm         // code from the welcome email
-        case forgot          // email, to get a reset code
-        case reset           // reset code and a new password
-        case codeEmail       // email, to get a one-time sign-in code
-        case codeEntry       // the one-time sign-in code
+        case forgot          // email, to get a reset link
+        case linkEmail       // email, to get a one-time sign-in link
+        case sentWelcome     // waiting for the welcome email's link
+        case sentReset       // waiting for the reset email's link
+        case sentLink        // waiting for the sign-in email's link
     }
 
-    private enum Field { case name, email, password, code }
+    private enum Field { case name, email, password }
+
+    private var isWaiting: Bool { [.sentWelcome, .sentReset, .sentLink].contains(mode) }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -34,17 +36,25 @@ struct EmailSignIn: View {
                     .font(.giftedText(14))
                     .foregroundStyle(Palette.espresso)
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
-            fields
+            if isWaiting {
+                Image(systemName: "envelope.open")
+                    .font(.system(size: 30))
+                    .foregroundStyle(Palette.espresso)
+                    .padding(.vertical, 4)
+            } else {
+                fields
 
-            Button(action: mainAction) {
-                Group {
-                    if isWorking { ProgressView().tint(Palette.espresso) } else { Text(mainLabel) }
+                Button(action: mainAction) {
+                    Group {
+                        if isWorking { ProgressView().tint(Palette.espresso) } else { Text(mainLabel) }
+                    }
                 }
+                .buttonStyle(.giftedPrimary)
+                .disabled(!canSubmit || isWorking)
             }
-            .buttonStyle(.giftedPrimary)
-            .disabled(!canSubmit || isWorking)
 
             if let problem {
                 message(problem, color: Palette.deepPink)
@@ -67,50 +77,36 @@ struct EmailSignIn: View {
                 .submitLabel(.next)
                 .onSubmit { focus = .email }
                 .focused($focus, equals: .name)
-                .modifier(BoxStyle())
+                .modifier(PaperBox())
         }
 
-        if [.signIn, .create, .forgot, .codeEmail].contains(mode) {
-            TextField("Email", text: $email)
-                .textContentType(.emailAddress)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .submitLabel(mode == .signIn || mode == .create ? .next : .send)
-                .onSubmit {
-                    if mode == .signIn || mode == .create {
-                        focus = .password
-                    } else {
-                        mainAction()
-                    }
+        TextField("Email", text: $email)
+            .textContentType(.emailAddress)
+            .keyboardType(.emailAddress)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .submitLabel(needsPassword ? .next : .send)
+            .onSubmit {
+                if needsPassword {
+                    focus = .password
+                } else {
+                    mainAction()
                 }
-                .focused($focus, equals: .email)
-                .modifier(BoxStyle())
-        }
+            }
+            .focused($focus, equals: .email)
+            .modifier(PaperBox())
 
-        if [.confirm, .reset, .codeEntry].contains(mode) {
-            TextField("Code from the email", text: $code)
-                .textContentType(.oneTimeCode)
-                .keyboardType(.numberPad)
-                .font(.giftedMono(20, weight: .medium))
-                .multilineTextAlignment(.center)
-                .focused($focus, equals: .code)
-                .modifier(BoxStyle())
-                .onChange(of: code) { _, new in
-                    let digits = String(new.filter(\.isNumber).prefix(10))
-                    if digits != new { code = digits }
-                }
-        }
-
-        if [.signIn, .create, .reset].contains(mode) {
-            SecureField(mode == .signIn ? "Password" : "New password (8 or more characters)", text: $password)
+        if needsPassword {
+            SecureField(mode == .signIn ? "Password" : "Password (8 or more characters)", text: $password)
                 .textContentType(mode == .signIn ? .password : .newPassword)
                 .submitLabel(.go)
                 .onSubmit(mainAction)
                 .focused($focus, equals: .password)
-                .modifier(BoxStyle())
+                .modifier(PaperBox())
         }
     }
+
+    private var needsPassword: Bool { mode == .signIn || mode == .create }
 
     @ViewBuilder
     private var links: some View {
@@ -119,22 +115,22 @@ struct EmailSignIn: View {
             case .signIn:
                 HStack(spacing: 20) {
                     link("Forgot password?") { go(.forgot) }
-                    link("Email me a code instead") { go(.codeEmail) }
+                    link("Email me a sign-in link") { go(.linkEmail) }
                 }
                 link("New to GIFTED? Create an account", bold: true) { go(.create) }
             case .create:
                 link("Already have an account? Sign in", bold: true) { go(.signIn) }
-            case .confirm:
-                link("Send the email again") { resendConfirmation() }
+            case .forgot, .linkEmail:
                 link("Back to sign in") { go(.signIn) }
-            case .forgot, .codeEmail:
+            case .sentWelcome:
+                link("Send the email again") { resendWelcome() }
                 link("Back to sign in") { go(.signIn) }
-            case .reset:
-                link("Send a new code") { sendReset() }
+            case .sentReset:
+                link("Send the email again") { sendReset() }
                 link("Back to sign in") { go(.signIn) }
-            case .codeEntry:
-                link("Send a new code") { sendCode() }
-                link("Use another email") { go(.codeEmail) }
+            case .sentLink:
+                link("Send the email again") { sendLink() }
+                link("Use another email") { go(.linkEmail) }
             }
         }
         .disabled(isWorking)
@@ -152,6 +148,7 @@ struct EmailSignIn: View {
             .font(.giftedText(13))
             .foregroundStyle(color)
             .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     // MARK: Wording
@@ -159,11 +156,11 @@ struct EmailSignIn: View {
     private var heading: String? {
         switch mode {
         case .signIn, .create: nil
-        case .confirm: "I sent a code to \(cleanEmail). Type it here to finish making your account."
-        case .forgot: "Type your email and I'll send you a code to set a new password."
-        case .reset: "Type the code I sent to \(cleanEmail), then pick a new password."
-        case .codeEmail: "Type your email and I'll send you a one-time sign-in code."
-        case .codeEntry: "I sent a code to \(cleanEmail). Type it here."
+        case .forgot: "Type your email and I'll send you a link to set a new password."
+        case .linkEmail: "Type your email and I'll send you a link that signs you in. No password needed."
+        case .sentWelcome: "Almost done. Open the email I sent to \(cleanEmail) on this iPhone and tap the link to finish making your account."
+        case .sentReset: "Open the email I sent to \(cleanEmail) on this iPhone and tap the link. GIFTED opens so you can pick a new password."
+        case .sentLink: "Open the email I sent to \(cleanEmail) on this iPhone and tap the link to sign in."
         }
     }
 
@@ -171,11 +168,9 @@ struct EmailSignIn: View {
         switch mode {
         case .signIn: "Sign in"
         case .create: "Create account"
-        case .confirm: "Confirm and sign in"
-        case .forgot: "Email me a reset code"
-        case .reset: "Save new password"
-        case .codeEmail: "Email me a code"
-        case .codeEntry: "Sign in"
+        case .forgot: "Email me a reset link"
+        case .linkEmail: "Email me a sign-in link"
+        case .sentWelcome, .sentReset, .sentLink: ""
         }
     }
 
@@ -194,9 +189,8 @@ struct EmailSignIn: View {
         switch mode {
         case .signIn: emailLooksRight && !password.isEmpty
         case .create: emailLooksRight && password.count >= 8
-        case .forgot, .codeEmail: emailLooksRight
-        case .confirm, .codeEntry: code.count >= 6
-        case .reset: code.count >= 6 && password.count >= 8
+        case .forgot, .linkEmail: emailLooksRight
+        case .sentWelcome, .sentReset, .sentLink: false
         }
     }
 
@@ -206,9 +200,9 @@ struct EmailSignIn: View {
         mode = newMode
         problem = nil
         note = nil
-        code = ""
-        if newMode != .signIn && newMode != .create { password = "" }
-        focus = [.confirm, .reset, .codeEntry].contains(newMode) ? .code : .email
+        account.linkProblem = nil
+        if !needsPassword { password = "" }
+        focus = isWaiting ? nil : .email
     }
 
     private func mainAction() {
@@ -220,46 +214,44 @@ struct EmailSignIn: View {
                     try await account.signIn(email: cleanEmail, password: password)
                 } catch SupabaseError.needsConfirming {
                     try await account.resendConfirmation(to: cleanEmail)
-                    go(.confirm)
-                    note = "Your email isn't confirmed yet, so I sent a new code."
+                    go(.sentWelcome)
+                    note = "Your email isn't confirmed yet, so I sent the welcome email again."
                 }
             }
         case .create:
             run {
                 let signedIn = try await account.createAccount(name: name, email: cleanEmail, password: password)
-                if !signedIn { go(.confirm) }
+                if !signedIn { go(.sentWelcome) }
             }
-        case .confirm:
-            run { try await account.confirmAccount(email: cleanEmail, code: code) }
         case .forgot:
             sendReset()
-        case .reset:
-            run { try await account.resetPassword(email: cleanEmail, code: code, newPassword: password) }
-        case .codeEmail:
-            sendCode()
-        case .codeEntry:
-            run { try await account.signIn(email: cleanEmail, code: code) }
+        case .linkEmail:
+            sendLink()
+        case .sentWelcome, .sentReset, .sentLink:
+            break
         }
     }
 
     private func sendReset() {
         run {
             try await account.sendPasswordReset(to: cleanEmail)
-            go(.reset)
+            if mode == .sentReset { note = "Sent again. Check your email." }
+            else { go(.sentReset) }
         }
     }
 
-    private func sendCode() {
+    private func sendLink() {
         run {
-            try await account.sendCode(to: cleanEmail)
-            go(.codeEntry)
+            try await account.sendSignInLink(to: cleanEmail)
+            if mode == .sentLink { note = "Sent again. Check your email." }
+            else { go(.sentLink) }
         }
     }
 
-    private func resendConfirmation() {
+    private func resendWelcome() {
         run {
             try await account.resendConfirmation(to: cleanEmail)
-            note = "Sent. Check your email for the new code."
+            note = "Sent again. Check your email."
         }
     }
 
@@ -279,7 +271,7 @@ struct EmailSignIn: View {
 }
 
 /// The paper box look used for text fields.
-private struct BoxStyle: ViewModifier {
+struct PaperBox: ViewModifier {
     func body(content: Content) -> some View {
         content
             .font(.giftedText(16))

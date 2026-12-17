@@ -2,11 +2,17 @@ import Foundation
 import Observation
 
 /// Who is signed in. You can sign in with Apple, Google, an email and
-/// password, or a code GIFTED emails you. The session is kept in the
+/// password, or a one-time link GIFTED emails you. The session is kept in the
 /// Keychain. Your name works without signing in.
 @Observable
 final class Account {
     private(set) var session: AuthSession?
+
+    /// True after a password reset link opens the app, until a new password is saved.
+    var needsNewPassword = false
+
+    /// What went wrong with the last email link, shown on the account screen.
+    var linkProblem: String?
 
     /// The name GIFTED greets you by. You can set it without signing in.
     var displayName: String {
@@ -36,7 +42,7 @@ final class Account {
     // MARK: Email and password
 
     /// Makes a new account. Returns true when you're signed in right away, and
-    /// false when you need to type the code from the welcome email first.
+    /// false when you need to tap the link in the welcome email first.
     func createAccount(name: String, email: String, password: String) async throws -> Bool {
         let cleanName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if !cleanName.isEmpty { displayName = cleanName }
@@ -51,10 +57,6 @@ final class Account {
         set(try await client.signIn(email: email, password: password))
     }
 
-    func confirmAccount(email: String, code: String) async throws {
-        set(try await client.confirmSignUp(email: email, code: code))
-    }
-
     func resendConfirmation(to email: String) async throws {
         try await client.resendConfirmation(to: email)
     }
@@ -63,8 +65,9 @@ final class Account {
         try await client.sendPasswordReset(to: email)
     }
 
-    func resetPassword(email: String, code: String, newPassword: String) async throws {
-        set(try await client.resetPassword(email: email, code: code, newPassword: newPassword))
+    func setNewPassword(_ password: String) async throws {
+        try await client.setPassword(password, token: try await accessToken())
+        needsNewPassword = false
     }
 
     // MARK: Apple and Google
@@ -95,17 +98,52 @@ final class Account {
         set(try await client.exchange(code: code, verifier: verifier))
     }
 
-    // MARK: Email codes
+    // MARK: Email links
 
-    func sendCode(to email: String) async throws {
-        try await client.sendCode(to: email)
+    func sendSignInLink(to email: String) async throws {
+        try await client.sendSignInLink(to: email)
     }
 
-    func signIn(email: String, code: String) async throws {
-        set(try await client.verify(email: email, code: code))
+    /// Handles a link from one of GIFTED's emails: a welcome email, a sign-in
+    /// link or a password reset. Supabase sends you back with a fresh session.
+    @MainActor
+    func handle(_ url: URL) async {
+        guard url.scheme == "gifted" else { return }
+        // The session comes after the # in the link. Errors can come either way.
+        var values: [String: String] = [:]
+        for part in [url.query, url.fragment].compactMap({ $0 }) {
+            for item in URLComponents(string: "?" + part)?.queryItems ?? [] {
+                values[item.name] = item.value
+            }
+        }
+
+        if let error = values["error_description"] ?? values["error"] {
+            linkProblem = values["error_code"] == "otp_expired"
+                ? "That email link ran out or was already used. Send yourself a new one."
+                : error.replacingOccurrences(of: "+", with: " ")
+            return
+        }
+        guard let access = values["access_token"], let refresh = values["refresh_token"] else { return }
+
+        do {
+            let user = try await client.user(token: access)
+            let lifetime = Double(values["expires_in"] ?? "") ?? 3600
+            set(AuthSession(
+                accessToken: access,
+                refreshToken: refresh,
+                expiresAt: Date.now.addingTimeInterval(lifetime),
+                userID: user.id,
+                email: user.email
+            ))
+            linkProblem = nil
+            needsNewPassword = values["type"] == "recovery"
+        } catch {
+            linkProblem = (error as? LocalizedError)?.errorDescription ?? "That email link didn't work. Try again."
+        }
     }
 
     func signOut() {
+        needsNewPassword = false
         guard let token = session?.accessToken else { return }
         set(nil)
         Task { await client.signOut(token: token) }
