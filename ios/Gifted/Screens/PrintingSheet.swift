@@ -20,47 +20,51 @@ struct PrintingSheet: View {
     @State private var attempt = 0
 
     var body: some View {
-        VStack(spacing: 20) {
-            HStack {
-                Spacer()
-                CloseButton(label: L("Cancel", "Отмена")) { router.printJob = nil }
-            }
-            .padding(.top, 4)
+        // Scrolls, so the email box stays above the keyboard while you sign in.
+        ScrollView {
+            VStack(spacing: 20) {
+                HStack {
+                    Spacer()
+                    CloseButton(label: L("Cancel", "Отмена")) { router.printJob = nil }
+                }
+                .padding(.top, 4)
 
-            switch phase {
-            case .printing, .ready:
-                PrinterAnimation(name: job.request.name, isDone: phase != .printing)
-            case .failed(let message):
-                VStack(spacing: 12) {
-                    TagView(pose: .smiling, height: 90)
-                    Text(message)
-                        .font(.giftedText(16))
-                        .foregroundStyle(Palette.espresso)
-                        .multilineTextAlignment(.center)
-                    Button(L("Try again", "Попробовать снова")) {
-                        phase = .printing
-                        attempt += 1
+                switch phase {
+                case .printing, .ready:
+                    PrinterAnimation(name: job.request.name, isDone: phase != .printing)
+                case .failed(let message):
+                    VStack(spacing: 12) {
+                        TagView(pose: .smiling, height: 90)
+                        Text(message)
+                            .font(.giftedText(16))
+                            .foregroundStyle(Palette.espresso)
+                            .multilineTextAlignment(.center)
+                        Button(L("Try again", "Попробовать снова")) {
+                            phase = .printing
+                            attempt += 1
+                        }
+                        .buttonStyle(.giftedPrimary)
                     }
-                    .buttonStyle(.giftedPrimary)
+                    .padding(.top, 12)
                 }
-                .padding(.top, 12)
-            }
 
-            if !isFailed && !account.isSignedIn && !skippedSignIn {
-                SignInPanel(subtitle: L("While your picks print, sign in to keep \(job.request.name)'s receipt.", "Пока идеи печатаются, войдите, чтобы сохранить чек для \(job.request.name)."))
-                Button(L("Not now, just show my ideas", "Не сейчас, просто покажите идеи")) {
-                    skippedSignIn = true
-                    finishIfReady()
+                if !isFailed && !account.isSignedIn && !skippedSignIn {
+                    SignInPanel(subtitle: L("While your picks print, sign in to keep \(job.request.name)'s receipt.", "Пока идеи печатаются, войдите, чтобы сохранить чек для \(job.request.name)."))
+                    Button(L("Not now, just show my ideas", "Не сейчас, просто покажите идеи")) {
+                        skippedSignIn = true
+                        finishIfReady()
+                    }
+                    .font(.giftedText(15, weight: .medium))
+                    .foregroundStyle(Palette.ink)
+                    .padding(.top, 2)
                 }
-                .font(.giftedText(15, weight: .medium))
-                .foregroundStyle(Palette.ink)
-                .padding(.top, 2)
-            }
 
-            Spacer(minLength: 0)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 16)
         }
-        .padding(.horizontal, 24)
-        .padding(.bottom, 16)
+        .scrollDismissesKeyboard(.interactively)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Palette.kraft.ignoresSafeArea())
         .presentationDetents([.large])

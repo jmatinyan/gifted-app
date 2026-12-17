@@ -5,7 +5,6 @@ import SwiftUI
 struct SocialSignIn: View {
     @Environment(Account.self) private var account
 
-    @State private var nonce = ""
     @State private var isWorking = false
     @State private var problem: String?
 
@@ -13,9 +12,10 @@ struct SocialSignIn: View {
         VStack(spacing: 10) {
             SignInWithAppleButton(.continue) { request in
                 // Apple gets the hashed nonce, Supabase checks it against the plain one.
-                nonce = AuthCrypto.randomString()
+                let plain = AuthCrypto.randomString()
+                AppleNonce.current = plain
                 request.requestedScopes = [.fullName, .email]
-                request.nonce = AuthCrypto.sha256Hex(nonce)
+                request.nonce = AuthCrypto.sha256Hex(plain)
             } onCompletion: { result in
                 finishApple(result)
             }
@@ -59,8 +59,9 @@ struct SocialSignIn: View {
                 problem = L("Apple didn't send what GIFTED needs. Try again.", "Apple не прислал нужные данные. Попробуйте снова.")
                 return
             }
+            let plain = AppleNonce.current
             run {
-                try await account.signInWithApple(idToken: token, nonce: nonce, name: credential.fullName)
+                try await account.signInWithApple(idToken: token, nonce: plain, name: credential.fullName)
             }
         }
     }
@@ -82,6 +83,14 @@ struct SocialSignIn: View {
             isWorking = false
         }
     }
+}
+
+/// Holds the plain nonce from the moment Apple's sheet opens until it answers.
+/// It lives outside the button, so the screen redrawing behind Apple's sheet
+/// can't swap it for a new one. A swapped nonce is what made Supabase say
+/// "Nonces mismatch".
+private enum AppleNonce {
+    static var current = ""
 }
 
 /// A simple four-color G, drawn so the app needs no image file.

@@ -223,6 +223,8 @@ private struct WelcomeView: View {
     @Environment(Account.self) private var account
     @Environment(Router.self) private var router
     @State private var showSignIn = false
+    @State private var signInSize: PresentationDetent = .medium
+    @State private var keyboard = KeyboardObserver()
 
     var body: some View {
         // On small phones the page scrolls instead of pushing the buttons off screen.
@@ -234,18 +236,26 @@ private struct WelcomeView: View {
             LanguageButton().padding(.trailing, 16).padding(.top, 4)
         }
         .sheet(isPresented: $showSignIn) {
-            VStack(spacing: 16) {
-                SignInPanel(title: L("Welcome back", "С возвращением"), subtitle: L("Sign in to pick up where you left off.", "Войдите, чтобы продолжить с того же места."))
-                Button(L("Keep going without signing in", "Продолжить без входа")) {
-                    showSignIn = false
-                    store.finishOnboarding()
+            // Scrolls, so the email box you're typing in stays above the keyboard.
+            ScrollView {
+                VStack(spacing: 16) {
+                    SignInPanel(title: L("Welcome back", "С возвращением"), subtitle: L("Sign in to pick up where you left off.", "Войдите, чтобы продолжить с того же места."))
+                    Button(L("Keep going without signing in", "Продолжить без входа")) {
+                        showSignIn = false
+                        store.finishOnboarding()
+                    }
+                    .font(.giftedText(15, weight: .medium))
+                    .foregroundStyle(Palette.ink)
                 }
-                .font(.giftedText(15, weight: .medium))
-                .foregroundStyle(Palette.ink)
+                .padding(24)
             }
-            .padding(24)
-                .presentationDetents([.medium, .large])
-                .presentationBackground(Palette.kraft)
+            .scrollDismissesKeyboard(.interactively)
+            .presentationDetents([.medium, .large], selection: $signInSize)
+            .presentationBackground(Palette.kraft)
+            // The sheet grows to full height while you type, so there's room above the keyboard.
+            .onChange(of: keyboard.isVisible) { _, isUp in
+                if isUp { withAnimation { signInSize = .large } }
+            }
         }
         .onChange(of: account.isSignedIn) { _, signedIn in
             if signedIn {

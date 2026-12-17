@@ -49,10 +49,12 @@ struct MarqueeRows<Item: Hashable, Cell: View>: View {
     private var isHeld: Bool { isDragging || keyboard.isVisible }
 
     /// Copies of each row laid end to end, so there is never a gap on screen.
-    private let copies = 4
+    private let copies = 3
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion || pausedSince != nil)) { context in
+        // Each frame only moves the rows. The stubs inside them are drawn once and
+        // reused, which keeps the phone from redrawing every stub many times a second.
+        TimelineView(.animation(minimumInterval: 1.0 / 60, paused: reduceMotion || pausedSince != nil)) { context in
             let time = self.elapsed(at: context.date)
             VStack(spacing: rowSpacing) {
                 ForEach(rows.indices, id: \.self) { index in
@@ -88,7 +90,8 @@ struct MarqueeRows<Item: Hashable, Cell: View>: View {
             .overlay(alignment: .leading) {
                 HStack(spacing: 0) {
                     ForEach(0..<copies, id: \.self) { copy in
-                        strip(rows[index])
+                        MarqueeStrip(items: rows[index], spacing: spacing, cell: cell, onTap: onTap)
+                            .equatable()
                             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { newWidth in
                                 if copy == 1 { widths[index] = newWidth }
                             }
@@ -101,17 +104,6 @@ struct MarqueeRows<Item: Hashable, Cell: View>: View {
                 .transaction { $0.animation = nil }
             }
             .clipped()
-    }
-
-    private func strip(_ items: [Item]) -> some View {
-        HStack(spacing: spacing) {
-            ForEach(items, id: \.self) { item in
-                cell(item)
-                    .onTapGesture { onTap(item) }
-                    .accessibilityAddTraits(.isButton)
-            }
-        }
-        .padding(.trailing, spacing)
     }
 
     // MARK: Motion
@@ -159,6 +151,30 @@ struct MarqueeRows<Item: Hashable, Cell: View>: View {
     private func positiveRemainder(_ value: CGFloat, _ divisor: CGFloat) -> CGFloat {
         let r = value.truncatingRemainder(dividingBy: divisor)
         return r < 0 ? r + divisor : r
+    }
+}
+
+/// One row of stubs. It only redraws when its own items change or when what a
+/// stub shows changes (like being picked), never just because the row moved.
+private struct MarqueeStrip<Item: Hashable, Cell: View>: View, Equatable {
+    let items: [Item]
+    let spacing: CGFloat
+    let cell: (Item) -> Cell
+    let onTap: (Item) -> Void
+
+    static func == (lhs: Self, rhs: Self) -> Bool {
+        lhs.items == rhs.items && lhs.spacing == rhs.spacing
+    }
+
+    var body: some View {
+        HStack(spacing: spacing) {
+            ForEach(items, id: \.self) { item in
+                cell(item)
+                    .onTapGesture { onTap(item) }
+                    .accessibilityAddTraits(.isButton)
+            }
+        }
+        .padding(.trailing, spacing)
     }
 }
 
