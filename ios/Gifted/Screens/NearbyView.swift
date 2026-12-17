@@ -17,6 +17,12 @@ struct NearbyView: View {
 
     private var query: String { router.nearbyQuery ?? GiftOptions.nearbyCategories[0] }
 
+    /// The search words as shown, in Russian for the shop kinds when the app is in Russian.
+    private var shownQuery: String {
+        let word = Words.show(query)
+        return word == query ? query.capitalized : word
+    }
+
     var body: some View {
         Map(position: $position, selection: $selection) {
             UserAnnotation()
@@ -54,14 +60,14 @@ struct NearbyView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "magnifyingglass")
-                Text(query.capitalized)
+                Text(shownQuery)
                     .font(.giftedMono(14, weight: .medium))
                     .lineLimit(1)
                 Spacer()
                 if searching {
                     ProgressView().controlSize(.small)
                 } else if !results.isEmpty {
-                    Text("\(results.count) nearby")
+                    Text(L("\(results.count) nearby", "Рядом: \(results.count)"))
                         .font(.giftedMono(12))
                         .foregroundStyle(Palette.ink)
                 }
@@ -75,7 +81,7 @@ struct NearbyView: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
                     ForEach(GiftOptions.nearbyCategories, id: \.self) { category in
-                        TicketPill(label: category, isOn: query.caseInsensitiveCompare(category) == .orderedSame) {
+                        TicketPill(label: Words.show(category), isOn: query.caseInsensitiveCompare(category) == .orderedSame) {
                             router.nearbyQuery = category
                         }
                     }
@@ -123,7 +129,7 @@ struct NearbyView: View {
             }
         } catch {
             results = []
-            message = "No shops turned up for \(query.lowercased()). Try another kind of shop."
+            message = L("No shops turned up for \(query.lowercased()). Try another kind of shop.", "Ничего не нашлось по запросу «\(shownQuery.lowercased())». Попробуйте другой тип магазина.")
         }
     }
 
@@ -144,7 +150,7 @@ private struct StoreCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(item.name ?? "Shop")
+                    Text(item.name ?? L("Shop", "Магазин"))
                         .font(.giftedDisplay(19))
                         .foregroundStyle(Palette.espresso)
                     Text(subtitle)
@@ -161,7 +167,7 @@ private struct StoreCard: View {
                 Button {
                     item.openInMaps(launchOptions: [MKLaunchOptionsDirectionsModeKey: MKLaunchOptionsDirectionsModeDefault])
                 } label: {
-                    Label("Directions", systemImage: "arrow.triangle.turn.up.right.diamond")
+                    Label(L("Directions", "Маршрут"), systemImage: "arrow.triangle.turn.up.right.diamond")
                 }
                 .buttonStyle(.giftedPrimary)
 
@@ -169,7 +175,7 @@ private struct StoreCard: View {
                     Button {
                         openURL(url)
                     } label: {
-                        Label("Call", systemImage: "phone")
+                        Label(L("Call", "Позвонить"), systemImage: "phone")
                     }
                     .buttonStyle(.giftedSecondary)
                 }
@@ -190,7 +196,7 @@ private struct StoreCard: View {
         if let street = item.placemark.thoroughfare {
             parts.append([item.placemark.subThoroughfare, street].compactMap { $0 }.joined(separator: " "))
         }
-        return parts.isEmpty ? "Nearby" : parts.joined(separator: " · ")
+        return parts.isEmpty ? L("Nearby", "Рядом") : parts.joined(separator: " · ")
     }
 }
 

@@ -40,7 +40,7 @@ struct RootView: View {
                 .environment(account)
         }
         .alert(
-            "That email link didn't work",
+            L("That email link didn't work", "Ссылка из письма не сработала"),
             isPresented: Binding(
                 get: { account.linkProblem != nil },
                 set: { if !$0 { account.linkProblem = nil } }

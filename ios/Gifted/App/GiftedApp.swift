@@ -6,6 +6,7 @@ struct GiftedApp: App {
     @State private var account: Account
     @State private var sync: CloudSync
     @State private var router = Router()
+    @State private var language = LanguageSettings.shared
 
     init() {
         let store = GiftedStore()
@@ -23,6 +24,7 @@ struct GiftedApp: App {
                 .environment(sync)
                 .environment(router)
                 .tint(Palette.espresso)
+                .environment(\.locale, language.locale)
         }
     }
 }

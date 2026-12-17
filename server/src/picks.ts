@@ -14,6 +14,8 @@ export const GiftRequestSchema = z.object({
   details: z.string().trim().max(600).optional(),
   /** Titles from an earlier receipt, so "Print 5 new ideas" doesn't repeat them. */
   avoid: z.array(z.string().trim().max(120)).max(20).default([]),
+  /** The app's language. Russian picks come back written in Russian. */
+  language: z.enum(["en", "ru"]).default("en"),
 });
 export type GiftRequest = z.infer<typeof GiftRequestSchema>;
 
@@ -49,7 +51,9 @@ Suggest exactly five gifts for the person described. Good picks:
 - differ from each other: mix a keepsake, something useful, something to share or do, and so on
 - never repeat an idea the user asked to avoid
 
-Write the way a friend would on a gift receipt: warm, plain and short. Do not invent store names, brands that may not exist, or links. If a detail is unclear, make a sensible guess and keep going.`;
+Write the way a friend would on a gift receipt: warm, plain and short. Do not invent store names, brands that may not exist, or links. If a detail is unclear, make a sensible guess and keep going.
+
+The request ends with the language to write in. For Russian, write the title, why, category, whereToLook and thankYou in natural, everyday Russian, and keep the person's name as the user typed it. Keep searchQuery in English in every language, because it searches an English map. Prices stay in US dollars.`;
 
 /** Turns the request into the user turn. Kept as plain lines so the model reads it like a form. */
 export function describeRequest(r: GiftRequest): string {
@@ -62,6 +66,7 @@ export function describeRequest(r: GiftRequest): string {
     `Budget: up to $${r.budgetMax}`,
     r.details ? `Details from the user: ${r.details}` : null,
     r.avoid.length ? `Already suggested, so avoid: ${r.avoid.join("; ")}` : null,
+    `Write in: ${r.language === "ru" ? "Russian" : "English"}`,
   ];
   return lines.filter(Boolean).join("\n");
 }

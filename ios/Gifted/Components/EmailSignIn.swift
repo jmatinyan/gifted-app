@@ -72,7 +72,7 @@ struct EmailSignIn: View {
     @ViewBuilder
     private var fields: some View {
         if mode == .create {
-            TextField("Your name", text: $name)
+            TextField(L("Your name", "Ваше имя"), text: $name)
                 .textContentType(.name)
                 .submitLabel(.next)
                 .onSubmit { focus = .email }
@@ -80,7 +80,7 @@ struct EmailSignIn: View {
                 .modifier(PaperBox())
         }
 
-        TextField("Email", text: $email)
+        TextField(L("Email", "Почта"), text: $email)
             .textContentType(.emailAddress)
             .keyboardType(.emailAddress)
             .textInputAutocapitalization(.never)
@@ -97,7 +97,7 @@ struct EmailSignIn: View {
             .modifier(PaperBox())
 
         if needsPassword {
-            SecureField(mode == .signIn ? "Password" : "Password (8 or more characters)", text: $password)
+            SecureField(mode == .signIn ? L("Password", "Пароль") : L("Password (8 or more characters)", "Пароль (не меньше 8 символов)"), text: $password)
                 .textContentType(mode == .signIn ? .password : .newPassword)
                 .submitLabel(.go)
                 .onSubmit(mainAction)
@@ -114,23 +114,23 @@ struct EmailSignIn: View {
             switch mode {
             case .signIn:
                 HStack(spacing: 20) {
-                    link("Forgot password?") { go(.forgot) }
-                    link("Email me a sign-in link") { go(.linkEmail) }
+                    link(L("Forgot password?", "Забыли пароль?")) { go(.forgot) }
+                    link(L("Email me a sign-in link", "Прислать ссылку для входа")) { go(.linkEmail) }
                 }
-                link("New to GIFTED? Create an account", bold: true) { go(.create) }
+                link(L("New to GIFTED? Create an account", "Впервые в GIFTED? Создайте аккаунт"), bold: true) { go(.create) }
             case .create:
-                link("Already have an account? Sign in", bold: true) { go(.signIn) }
+                link(L("Already have an account? Sign in", "Уже есть аккаунт? Войти"), bold: true) { go(.signIn) }
             case .forgot, .linkEmail:
-                link("Back to sign in") { go(.signIn) }
+                link(L("Back to sign in", "Назад ко входу")) { go(.signIn) }
             case .sentWelcome:
-                link("Send the email again") { resendWelcome() }
-                link("Back to sign in") { go(.signIn) }
+                link(L("Send the email again", "Отправить письмо ещё раз")) { resendWelcome() }
+                link(L("Back to sign in", "Назад ко входу")) { go(.signIn) }
             case .sentReset:
-                link("Send the email again") { sendReset() }
-                link("Back to sign in") { go(.signIn) }
+                link(L("Send the email again", "Отправить письмо ещё раз")) { sendReset() }
+                link(L("Back to sign in", "Назад ко входу")) { go(.signIn) }
             case .sentLink:
-                link("Send the email again") { sendLink() }
-                link("Use another email") { go(.linkEmail) }
+                link(L("Send the email again", "Отправить письмо ещё раз")) { sendLink() }
+                link(L("Use another email", "Другая почта")) { go(.linkEmail) }
             }
         }
         .disabled(isWorking)
@@ -156,20 +156,20 @@ struct EmailSignIn: View {
     private var heading: String? {
         switch mode {
         case .signIn, .create: nil
-        case .forgot: "Type your email and I'll send you a link to set a new password."
-        case .linkEmail: "Type your email and I'll send you a link that signs you in. No password needed."
-        case .sentWelcome: "Almost done. Open the email I sent to \(cleanEmail) on this iPhone and tap the link to finish making your account."
-        case .sentReset: "Open the email I sent to \(cleanEmail) on this iPhone and tap the link. GIFTED opens so you can pick a new password."
-        case .sentLink: "Open the email I sent to \(cleanEmail) on this iPhone and tap the link to sign in."
+        case .forgot: L("Type your email and I'll send you a link to set a new password.", "Введите почту, и я пришлю ссылку, чтобы задать новый пароль.")
+        case .linkEmail: L("Type your email and I'll send you a link that signs you in. No password needed.", "Введите почту, и я пришлю ссылку для входа. Пароль не нужен.")
+        case .sentWelcome: L("Almost done. Open the email I sent to \(cleanEmail) on this iPhone and tap the link to finish making your account.", "Почти готово. Откройте на этом iPhone письмо, которое я отправил на \(cleanEmail), и нажмите ссылку, чтобы закончить создание аккаунта.")
+        case .sentReset: L("Open the email I sent to \(cleanEmail) on this iPhone and tap the link. GIFTED opens so you can pick a new password.", "Откройте на этом iPhone письмо, которое я отправил на \(cleanEmail), и нажмите ссылку. Откроется GIFTED, и вы зададите новый пароль.")
+        case .sentLink: L("Open the email I sent to \(cleanEmail) on this iPhone and tap the link to sign in.", "Откройте на этом iPhone письмо, которое я отправил на \(cleanEmail), и нажмите ссылку, чтобы войти.")
         }
     }
 
     private var mainLabel: String {
         switch mode {
-        case .signIn: "Sign in"
-        case .create: "Create account"
-        case .forgot: "Email me a reset link"
-        case .linkEmail: "Email me a sign-in link"
+        case .signIn: L("Sign in", "Войти")
+        case .create: L("Create account", "Создать аккаунт")
+        case .forgot: L("Email me a reset link", "Прислать ссылку для сброса")
+        case .linkEmail: L("Email me a sign-in link", "Прислать ссылку для входа")
         case .sentWelcome, .sentReset, .sentLink: ""
         }
     }
@@ -215,7 +215,7 @@ struct EmailSignIn: View {
                 } catch SupabaseError.needsConfirming {
                     try await account.resendConfirmation(to: cleanEmail)
                     go(.sentWelcome)
-                    note = "Your email isn't confirmed yet, so I sent the welcome email again."
+                    note = L("Your email isn't confirmed yet, so I sent the welcome email again.", "Почта ещё не подтверждена, поэтому я снова отправил приветственное письмо.")
                 }
             }
         case .create:
@@ -235,7 +235,7 @@ struct EmailSignIn: View {
     private func sendReset() {
         run {
             try await account.sendPasswordReset(to: cleanEmail)
-            if mode == .sentReset { note = "Sent again. Check your email." }
+            if mode == .sentReset { note = L("Sent again. Check your email.", "Отправил ещё раз. Проверьте почту.") }
             else { go(.sentReset) }
         }
     }
@@ -243,7 +243,7 @@ struct EmailSignIn: View {
     private func sendLink() {
         run {
             try await account.sendSignInLink(to: cleanEmail)
-            if mode == .sentLink { note = "Sent again. Check your email." }
+            if mode == .sentLink { note = L("Sent again. Check your email.", "Отправил ещё раз. Проверьте почту.") }
             else { go(.sentLink) }
         }
     }
@@ -251,7 +251,7 @@ struct EmailSignIn: View {
     private func resendWelcome() {
         run {
             try await account.resendConfirmation(to: cleanEmail)
-            note = "Sent again. Check your email."
+            note = L("Sent again. Check your email.", "Отправил ещё раз. Проверьте почту.")
         }
     }
 
@@ -263,7 +263,7 @@ struct EmailSignIn: View {
                 try await work()
             } catch is CancellationError {
             } catch {
-                problem = (error as? LocalizedError)?.errorDescription ?? "That didn't work. Try again."
+                problem = (error as? LocalizedError)?.errorDescription ?? L("That didn't work. Try again.", "Не получилось. Попробуйте снова.")
             }
             isWorking = false
         }

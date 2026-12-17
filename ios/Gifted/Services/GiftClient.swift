@@ -9,13 +9,13 @@ enum GiftError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .badAddress:
-            "The server address in Account > Server doesn't look right. It should look like http://localhost:8787."
+            L("The server address in Account > Server doesn't look right. It should look like http://localhost:8787.", "Адрес сервера в «Аккаунт > Сервер» выглядит неправильно. Он должен быть похож на http://localhost:8787.")
         case .offline(let address):
-            "GIFTED can't reach its server at \(address). Make sure the server is running on your Mac (npm run dev in the server folder). On a real iPhone, set your Mac's Wi-Fi address in Account > Server."
+            L("GIFTED can't reach its server at \(address). Make sure the server is running on your Mac (npm run dev in the server folder). On a real iPhone, set your Mac's Wi-Fi address in Account > Server.", "GIFTED не может связаться с сервером по адресу \(address). Проверьте, что сервер запущен на Mac (npm run dev в папке server). На iPhone укажите Wi-Fi адрес Mac в «Аккаунт > Сервер».")
         case .server(let message):
             message
         case .badResponse:
-            "The printer jammed. Try again."
+            L("The printer jammed. Try again.", "Принтер зажевал чек. Попробуйте снова.")
         }
     }
 }
@@ -30,7 +30,9 @@ struct GiftClient {
         var http = try makeRequest(path: "v1/picks", timeout: 90)
         http.httpMethod = "POST"
         http.setValue("application/json", forHTTPHeaderField: "Content-Type")
-        http.httpBody = try JSONEncoder().encode(request)
+        var body = request
+        body.language = LanguageSettings.shared.current.rawValue
+        http.httpBody = try JSONEncoder().encode(body)
 
         let data = try await send(http)
         do {
@@ -48,6 +50,16 @@ struct GiftClient {
         http.httpMethod = "GET"
         _ = try await send(http)
     }
+
+    /// Russian wording for the server's own messages, by their error code.
+    private static let russian = [
+        "rate_limited": "Слишком много идей за час. Попробуйте чуть позже.",
+        "declined": "GIFTED не смог напечатать идеи для этого запроса. Попробуйте изменить детали.",
+        "no_picks": "Принтер зажевал чек. Попробуйте снова.",
+        "upstream": "Принтер зажевал чек. Попробуйте снова.",
+        "busy": "GIFTED сейчас занят. Попробуйте через минуту.",
+        "server_setup": "Сервер пока не может войти в Claude. Выполните ant auth login на Mac или добавьте ANTHROPIC_API_KEY в server/.env.",
+    ]
 
     // MARK: Pieces
 
@@ -67,7 +79,7 @@ struct GiftClient {
         } catch let error as URLError where error.code == .cancelled {
             throw CancellationError()
         } catch let error as URLError where error.code == .timedOut && http.timeoutInterval > 30 {
-            throw GiftError.server("The server took too long to answer. Try again.")
+            throw GiftError.server(L("The server took too long to answer. Try again.", "Сервер слишком долго не отвечал. Попробуйте снова."))
         } catch {
             throw GiftError.offline(settings.displayAddress)
         }
@@ -76,14 +88,16 @@ struct GiftClient {
         guard (200..<300).contains(status) else {
             struct ServerError: Decodable { var error: String?; var message: String? }
             let body = try? JSONDecoder().decode(ServerError.self, from: data)
-            if let message = body?.message { throw GiftError.server(message) }
+            if let message = body?.message {
+                throw GiftError.server(LanguageSettings.shared.isRussian ? Self.russian[body?.error ?? ""] ?? message : message)
+            }
             switch status {
             case 401:
-                throw GiftError.server("The server was reached, but the app's token doesn't match APP_TOKEN in server/.env. Fix it in Account > Server.")
+                throw GiftError.server(L("The server was reached, but the app's token doesn't match APP_TOKEN in server/.env. Fix it in Account > Server.", "Сервер найден, но токен приложения не совпадает с APP_TOKEN в server/.env. Исправьте его в «Аккаунт > Сервер»."))
             case 404:
-                throw GiftError.server("Something answered at \(settings.displayAddress), but it isn't the GIFTED server. Check the address and port.")
+                throw GiftError.server(L("Something answered at \(settings.displayAddress), but it isn't the GIFTED server. Check the address and port.", "По адресу \(settings.displayAddress) что-то ответило, но это не сервер GIFTED. Проверьте адрес и порт."))
             case 500 where body?.error == "server_setup":
-                throw GiftError.server("The server can't sign in to Claude yet. Run ant auth login on your Mac or add ANTHROPIC_API_KEY to server/.env.")
+                throw GiftError.server(L("The server can't sign in to Claude yet. Run ant auth login on your Mac or add ANTHROPIC_API_KEY to server/.env.", "Сервер пока не может войти в Claude. Выполните ant auth login на Mac или добавьте ANTHROPIC_API_KEY в server/.env."))
             default:
                 throw GiftError.badResponse
             }

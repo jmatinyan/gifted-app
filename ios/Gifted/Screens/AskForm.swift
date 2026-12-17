@@ -19,7 +19,17 @@ final class AskForm {
     var details = ""
 
     init(occasion: String? = nil) {
-        self.occasion = occasion
+        if let occasion { use(occasion) }
+    }
+
+    /// Picks a saved occasion. One that isn't in the list, like an old "Birthday", goes under Other.
+    private func use(_ saved: String) {
+        if GiftOptions.occasions.contains(saved) {
+            occasion = saved
+        } else {
+            occasion = "Other"
+            otherOccasion = saved
+        }
     }
 
     var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -54,14 +64,7 @@ final class AskForm {
             age = Double(personAge)
             ageSet = true
         }
-        if occasion == nil, let saved = person.occasion {
-            if GiftOptions.occasions.contains(saved) {
-                occasion = saved
-            } else {
-                occasion = "Other"
-                otherOccasion = saved
-            }
-        }
+        if occasion == nil, let saved = person.occasion { use(saved) }
         if let next = person.nextDate() {
             hasDate = true
             date = next
@@ -77,7 +80,7 @@ final class AskForm {
             relationship: relationship,
             age: ageSet ? Int(age) : nil,
             occasion: occasionText,
-            occasionDate: hasDate ? date.formatted(.dateTime.month(.wide).day().year()) : nil,
+            occasionDate: hasDate ? date.formatted(.dateTime.month(.wide).day().year().locale(Locale(identifier: "en_US"))) : nil,
             vibes: vibes,
             budgetMax: Int(budget),
             details: trimmedDetails.isEmpty ? nil : trimmedDetails

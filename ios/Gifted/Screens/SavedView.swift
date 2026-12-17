@@ -7,16 +7,16 @@ struct SavedView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                ScreenTitle(title: "Saved", subtitle: "Every receipt you kept.")
+                ScreenTitle(title: L("Saved", "Сохранено"), subtitle: L("Every receipt you kept.", "Все чеки, которые вы сохранили."))
                     .padding(.bottom, 4)
 
                 if store.savedReceipts.isEmpty {
                     VStack(spacing: 14) {
                         TagView(pose: .smiling, height: 100)
-                        Text("Saved receipts show up here.")
+                        Text(L("Saved receipts show up here.", "Здесь появятся сохранённые чеки."))
                             .font(.giftedText(16))
                             .foregroundStyle(Palette.espresso)
-                        Button("Find a gift") { router.startGift() }
+                        Button(L("Find a gift", "Найти подарок")) { router.startGift() }
                             .buttonStyle(.giftedPrimary)
                             .frame(maxWidth: 240)
                     }
@@ -29,7 +29,7 @@ struct SavedView: View {
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
-                            Button("Remove from saved", systemImage: "bookmark.slash") {
+                            Button(L("Remove from saved", "Убрать из сохранённых"), systemImage: "bookmark.slash") {
                                 store.unsaveReceipt(receipt.id)
                             }
                         }

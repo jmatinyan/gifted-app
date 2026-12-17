@@ -14,7 +14,7 @@ struct TagView: View {
             .resizable()
             .scaledToFit()
             .frame(height: height)
-            .accessibilityLabel("Tag, the GIFTED mascot")
+            .accessibilityLabel(L("Tag, the GIFTED mascot", "Тэг, талисман GIFTED"))
     }
 }
 

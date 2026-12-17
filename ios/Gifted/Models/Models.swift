@@ -6,7 +6,7 @@ struct Person: Identifiable, Codable, Hashable {
     var name: String
     var relationship: String?
     var age: Int?
-    /// The occasion to remember them by, like "Birthday".
+    /// The occasion to remember them by, like "Anniversary".
     var occasion: String?
     var date: Date?
     var repeatsYearly = true
@@ -52,6 +52,8 @@ struct GiftRequest: Codable, Hashable {
     var budgetMax: Int
     var details: String?
     var avoid: [String] = []
+    /// "en" or "ru". Set when the request is sent, so the picks come back in the app's language.
+    var language: String?
 }
 
 /// One line on the receipt.
@@ -125,7 +127,7 @@ enum GiftOptions {
 
     static let occasions = [
         "Just because", "Housewarming", "First visit to their home", "Wedding", "Engagement",
-        "Baby shower", "Anniversary", "Graduation", "New job", "Thank you", "Birthday", "Other",
+        "Baby shower", "Anniversary", "Graduation", "New job", "Thank you", "Other",
     ]
 
     static let vibeRowOne = ["Cozy", "Trendy", "Y2K", "Preppy", "Cheerful", "Romantic", "Funny", "Traditional", "Minimal"]

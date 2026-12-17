@@ -22,7 +22,7 @@ struct AskView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 30) {
                     HStack(alignment: .top) {
-                        ScreenTitle(title: "Tell me about them", subtitle: "The more you share, the better the picks.")
+                        ScreenTitle(title: L("Tell me about them", "Расскажите о них"), subtitle: L("The more you share, the better the picks.", "Чем больше расскажете, тем лучше идеи."))
                         CloseButton { dismiss() }
                             .padding(.top, -6)
                             .padding(.trailing, -10)
@@ -61,7 +61,7 @@ struct AskView: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Done") { focused = nil }
+                Button(L("Done", "Готово")) { focused = nil }
                     .fontWeight(.semibold)
             }
         }
@@ -114,8 +114,8 @@ private struct NameSection: View {
     var focused: FocusState<AskField?>.Binding
 
     var body: some View {
-        AskSection(title: "Who is it for?", swatch: Palette.swatchWho) {
-            TextField("Their name", text: $form.name)
+        AskSection(title: L("Who is it for?", "Для кого подарок?"), swatch: Palette.swatchWho) {
+            TextField(L("Their name", "Имя"), text: $form.name)
                 .font(.giftedText(17))
                 .foregroundStyle(Palette.espresso)
                 .textContentType(.name)
@@ -137,10 +137,10 @@ private struct RelationshipSection: View {
     let numbers = stubNumbers(GiftOptions.relationships)
 
     var body: some View {
-        AskSection(title: "Who they are to you", swatch: Palette.swatchRelationship) {
+        AskSection(title: L("Who they are to you", "Кем приходится вам"), swatch: Palette.swatchRelationship) {
             MarqueeRows(rows: GiftOptions.relationships.rows(2), speeds: [12, -15]) { option in
-                TicketStub(number: numbers[option], label: option, isOn: form.relationship == option)
-                    .accessibilityLabel(option)
+                TicketStub(number: numbers[option], label: Words.show(option), isOn: form.relationship == option)
+                    .accessibilityLabel(Words.show(option))
                     .accessibilityAddTraits(form.relationship == option ? .isSelected : [])
             } onTap: { option in
                 form.relationship = form.relationship == option ? nil : option
@@ -154,12 +154,12 @@ private struct AgeSection: View {
     @Bindable var form: AskForm
 
     var body: some View {
-        AskSection(title: "Their age", swatch: Palette.swatchAge, trailing: form.ageSet ? Fmt.age(Int(form.age)) : "Optional") {
+        AskSection(title: L("Their age", "Возраст"), swatch: Palette.swatchAge, trailing: form.ageSet ? Fmt.age(Int(form.age)) : L("Optional", "По желанию")) {
             Slider(value: $form.age, in: 0...100, step: 1, onEditingChanged: { editing in
                 if editing { form.ageSet = true }
             })
             .tint(Palette.espresso)
-            .accessibilityValue(form.ageSet ? Fmt.age(Int(form.age)) : "Not set")
+            .accessibilityValue(form.ageSet ? Fmt.age(Int(form.age)) : L("Not set", "Не выбрано"))
         }
     }
 }
@@ -170,10 +170,10 @@ private struct OccasionSection: View {
     let numbers = stubNumbers(GiftOptions.occasions)
 
     var body: some View {
-        AskSection(title: "Occasion", swatch: Palette.swatchOccasion) {
+        AskSection(title: L("Occasion", "Повод"), swatch: Palette.swatchOccasion) {
             MarqueeRows(rows: GiftOptions.occasions.rows(2), speeds: [-13, 16]) { option in
-                TicketStub(number: numbers[option], label: option, isOn: form.occasion == option)
-                    .accessibilityLabel(option)
+                TicketStub(number: numbers[option], label: Words.show(option), isOn: form.occasion == option)
+                    .accessibilityLabel(Words.show(option))
                     .accessibilityAddTraits(form.occasion == option ? .isSelected : [])
             } onTap: { option in
                 form.occasion = form.occasion == option ? nil : option
@@ -182,7 +182,7 @@ private struct OccasionSection: View {
             .padding(.horizontal, -20)
 
             if form.occasion == "Other" {
-                TextField("What's the occasion?", text: $form.otherOccasion)
+                TextField(L("What's the occasion?", "Какой повод?"), text: $form.otherOccasion)
                     .font(.giftedText(16))
                     .submitLabel(.done)
                     .onSubmit { focused.wrappedValue = nil }
@@ -194,13 +194,13 @@ private struct OccasionSection: View {
                     .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.edge, lineWidth: 1))
             }
             Toggle(isOn: $form.hasDate.animation()) {
-                Text("Add the date")
+                Text(L("Add the date", "Добавить дату"))
                     .font(.giftedText(15))
                     .foregroundStyle(Palette.espresso)
             }
             .tint(Palette.pink)
             if form.hasDate {
-                DatePicker("Date", selection: $form.date, displayedComponents: .date)
+                DatePicker(L("Date", "Дата"), selection: $form.date, displayedComponents: .date)
                     .font(.giftedText(15))
                     .foregroundStyle(Palette.espresso)
             }
@@ -213,10 +213,10 @@ private struct VibeSection: View {
     let numbers = stubNumbers(GiftOptions.vibes)
 
     var body: some View {
-        AskSection(title: "Vibe", swatch: Palette.swatchVibe, trailing: "\(form.vibes.count) of \(GiftOptions.maxVibes)") {
+        AskSection(title: L("Vibe", "Стиль"), swatch: Palette.swatchVibe, trailing: L("\(form.vibes.count) of \(GiftOptions.maxVibes)", "\(form.vibes.count) из \(GiftOptions.maxVibes)")) {
             MarqueeRows(rows: GiftOptions.vibes.rows(3), speeds: [14, -11, 17]) { option in
-                TicketStub(number: numbers[option], label: option, isOn: form.vibes.contains(option))
-                    .accessibilityLabel(option)
+                TicketStub(number: numbers[option], label: Words.show(option), isOn: form.vibes.contains(option))
+                    .accessibilityLabel(Words.show(option))
                     .accessibilityAddTraits(form.vibes.contains(option) ? .isSelected : [])
             } onTap: { option in
                 form.toggleVibe(option)
@@ -230,7 +230,7 @@ private struct BudgetSection: View {
     @Bindable var form: AskForm
 
     var body: some View {
-        AskSection(title: "Budget", swatch: Palette.swatchBudget, trailing: Fmt.budget(Int(form.budget))) {
+        AskSection(title: L("Budget", "Бюджет"), swatch: Palette.swatchBudget, trailing: Fmt.budget(Int(form.budget))) {
             Slider(value: $form.budget, in: GiftOptions.budgetRange, step: GiftOptions.budgetStep)
                 .tint(Palette.espresso)
                 .accessibilityValue(Fmt.budget(Int(form.budget)))
@@ -243,8 +243,8 @@ private struct DetailsSection: View {
     var focused: FocusState<AskField?>.Binding
 
     var body: some View {
-        AskSection(title: "Details", swatch: Palette.swatchDetails, trailing: "Optional") {
-            TextField("Hobbies, favorite colors, things they already have", text: $form.details, axis: .vertical)
+        AskSection(title: L("Details", "Детали"), swatch: Palette.swatchDetails, trailing: L("Optional", "По желанию")) {
+            TextField(L("Hobbies, favorite colors, things they already have", "Хобби, любимые цвета, что у них уже есть"), text: $form.details, axis: .vertical)
                 .lineLimit(3...6)
                 .font(.giftedText(16))
                 .focused(focused, equals: .details)
@@ -264,12 +264,12 @@ private struct PrintSection: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Button("Print my 5 picks", action: action)
+            Button(L("Print my 5 picks", "Напечатать 5 идей"), action: action)
                 .buttonStyle(.giftedPrimary)
                 .disabled(!form.canPrint)
                 .opacity(form.canPrint ? 1 : 0.5)
             if !form.canPrint {
-                Text(form.trimmedName.isEmpty ? "Add their name to print." : "Pick an occasion to print.")
+                Text(form.trimmedName.isEmpty ? L("Add their name to print.", "Добавьте имя, чтобы напечатать.") : L("Pick an occasion to print.", "Выберите повод, чтобы напечатать."))
                     .font(.giftedText(13))
                     .foregroundStyle(Palette.ink)
             }

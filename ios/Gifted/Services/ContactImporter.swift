@@ -29,7 +29,8 @@ final class ContactImporter: NSObject, CNContactPickerDelegate {
         completion = nil
     }
 
-    /// Turns a contact into a person, with their birthday if Contacts has one.
+    /// Turns a contact into a person. If Contacts has their birthday with a year,
+    /// it only fills in their age, since GIFTED has no birthday occasion.
     private static func person(from contact: CNContact) -> Person? {
         let name = [contact.givenName, contact.familyName]
             .filter { !$0.isEmpty }
@@ -41,17 +42,10 @@ final class ContactImporter: NSObject, CNContactPickerDelegate {
         var person = Person(name: finalName)
         if contact.isKeyAvailable(CNContactBirthdayKey), let birthday = contact.birthday {
             var parts = birthday
-            // Some birthdays have no year. Any year works because it repeats yearly.
-            if parts.year == nil || parts.year == NSDateComponentUndefined { parts.year = 2000 }
             parts.calendar = Calendar(identifier: .gregorian)
-            if let date = parts.date {
-                person.date = date
-                person.occasion = "Birthday"
-                person.repeatsYearly = true
-                if let year = birthday.year, year != NSDateComponentUndefined,
-                   let age = Calendar.current.dateComponents([.year], from: date, to: .now).year, age >= 0 {
-                    person.age = age
-                }
+            if let year = birthday.year, year != NSDateComponentUndefined, let date = parts.date,
+               let age = Calendar.current.dateComponents([.year], from: date, to: .now).year, age >= 0 {
+                person.age = age
             }
         }
         return person

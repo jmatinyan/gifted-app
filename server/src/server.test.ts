@@ -29,12 +29,19 @@ test("request schema accepts the app's request and fills defaults", () => {
   assert.match(text, /Name: Maya/);
   assert.match(text, /Budget: up to \$75/);
   assert.match(text, /Vibe: Cozy, Artsy/);
+  assert.match(text, /Write in: English/);
+});
+
+test("request schema takes Russian and rejects other languages", () => {
+  const r = GiftRequestSchema.parse({ name: "Маша", occasion: "Wedding", budgetMax: 50, language: "ru" });
+  assert.match(describeRequest(r), /Write in: Russian/);
+  assert.equal(GiftRequestSchema.safeParse({ name: "Leo", occasion: "Wedding", budgetMax: 50, language: "fr" }).success, false);
 });
 
 test("request schema rejects more than three vibes and a missing name", () => {
-  assert.equal(GiftRequestSchema.safeParse({ name: "", occasion: "Birthday", budgetMax: 50 }).success, false);
+  assert.equal(GiftRequestSchema.safeParse({ name: "", occasion: "Wedding", budgetMax: 50 }).success, false);
   assert.equal(
-    GiftRequestSchema.safeParse({ name: "Leo", occasion: "Birthday", budgetMax: 50, vibes: ["a", "b", "c", "d"] }).success,
+    GiftRequestSchema.safeParse({ name: "Leo", occasion: "Wedding", budgetMax: 50, vibes: ["a", "b", "c", "d"] }).success,
     false,
   );
 });
