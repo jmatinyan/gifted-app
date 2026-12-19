@@ -29,9 +29,9 @@ enum SupabaseError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .offline: L("GIFTED can't reach your account right now. Check your internet and try again.", "GIFTED сейчас не может связаться с аккаунтом. Проверьте интернет и попробуйте снова.")
-        case .signedOut: L("You're signed out. Sign in again to sync.", "Вы вышли из аккаунта. Войдите снова, чтобы синхронизировать.")
-        case .needsConfirming: L("Confirm your email first. Tap the link in the email GIFTED sent you.", "Сначала подтвердите почту. Нажмите ссылку в письме от GIFTED.")
+        case .offline: "GIFTED can't reach your account right now. Check your internet and try again."
+        case .signedOut: "You're signed out. Sign in again to sync."
+        case .needsConfirming: "Confirm your email first. Tap the link in the email GIFTED sent you."
         case .message(let text): text
         }
     }
@@ -215,7 +215,7 @@ struct SupabaseClient {
         prefer: String? = nil
     ) async throws -> Data {
         guard let url = URL(string: path, relativeTo: SupabaseConfig.url) else {
-            throw SupabaseError.message(L("That request didn't make sense.", "Этот запрос не получился."))
+            throw SupabaseError.message("That request didn't make sense.")
         }
         var request = URLRequest(url: url, timeoutInterval: 20)
         request.httpMethod = method
@@ -253,26 +253,26 @@ struct SupabaseClient {
     private static func friendly(_ text: String?, code: String?, status: Int) -> String {
         let lower = (text ?? "").lowercased()
         if code == "invalid_credentials" || lower.contains("invalid login") {
-            return L("That email and password don't match. Check them, or reset your password.", "Почта и пароль не совпадают. Проверьте их или сбросьте пароль.")
+            return "That email and password don't match. Check them, or reset your password."
         }
         if code == "user_already_exists" || code == "email_exists" || lower.contains("already registered") {
-            return L("There's already an account with that email. Sign in instead.", "Аккаунт с этой почтой уже есть. Лучше войдите.")
+            return "There's already an account with that email. Sign in instead."
         }
         if code == "weak_password" || lower.contains("password should") {
-            return L("Pick a longer password, at least 8 characters.", "Придумайте пароль подлиннее, не меньше 8 символов.")
+            return "Pick a longer password, at least 8 characters."
         }
         if code == "provider_disabled" || lower.contains("provider is not enabled") {
-            return L("That way of signing in isn't turned on yet.", "Этот способ входа пока не включён.")
+            return "That way of signing in isn't turned on yet."
         }
         if status == 429 || lower.contains("rate limit") || lower.contains("seconds") {
-            return L("Too many emails were sent just now. Wait a few minutes, then try again.", "Только что отправлено слишком много писем. Подождите несколько минут и попробуйте снова.")
+            return "Too many emails were sent just now. Wait a few minutes, then try again."
         }
         if lower.contains("expired") || lower.contains("invalid") {
-            return L("That link didn't work or ran out. Send yourself a new one.", "Ссылка не сработала или устарела. Отправьте себе новую.")
+            return "That link didn't work or ran out. Send yourself a new one."
         }
         if lower.contains("email") && lower.contains("valid") {
-            return L("That email doesn't look right.", "Почта выглядит неправильно.")
+            return "That email doesn't look right."
         }
-        return text ?? L("Something went wrong with your account. Try again.", "С аккаунтом что-то пошло не так. Попробуйте снова.")
+        return text ?? "Something went wrong with your account. Try again."
     }
 }

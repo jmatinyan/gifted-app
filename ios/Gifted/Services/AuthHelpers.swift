@@ -47,13 +47,13 @@ final class WebSignIn: NSObject, ASWebAuthenticationPresentationContextProviding
                 } else if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
                     continuation.resume(throwing: CancellationError())
                 } else {
-                    continuation.resume(throwing: SupabaseError.message(L("Google sign-in didn't finish. Try again.", "Вход через Google не завершился. Попробуйте снова.")))
+                    continuation.resume(throwing: SupabaseError.message("Google sign-in didn't finish. Try again."))
                 }
             }
             session.presentationContextProvider = self
             self.session = session
             if !session.start() {
-                continuation.resume(throwing: SupabaseError.message(L("Google sign-in couldn't open. Try again.", "Не удалось открыть вход через Google. Попробуйте снова.")))
+                continuation.resume(throwing: SupabaseError.message("Google sign-in couldn't open. Try again."))
             }
         }
     }

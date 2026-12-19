@@ -7,17 +7,17 @@ struct SavedView: View {
     var body: some View {
         // A List, so each receipt can be swiped left to delete.
         List {
-            ScreenTitle(title: L("Saved", "Сохранено"), subtitle: L("Every receipt you kept.", "Все чеки, которые вы сохранили."))
+            ScreenTitle(title: "Saved", subtitle: "Every receipt you kept.")
                 .padding(.bottom, 4)
                 .plainRow(top: 16)
 
             if store.savedReceipts.isEmpty {
                 VStack(spacing: 14) {
                     TagView(pose: .smiling, height: 100)
-                    Text(L("Saved receipts show up here.", "Здесь появятся сохранённые чеки."))
+                    Text("Saved receipts show up here.")
                         .font(.giftedText(16))
                         .foregroundStyle(Palette.espresso)
-                    Button(L("Find a gift", "Найти подарок")) { router.startGift() }
+                    Button("Find a gift") { router.startGift() }
                         .buttonStyle(.giftedPrimary)
                         .frame(maxWidth: 240)
                 }
@@ -37,14 +37,14 @@ struct SavedView: View {
                         Button(role: .destructive) {
                             withAnimation { store.deleteReceipt(receipt.id) }
                         } label: {
-                            Label(L("Delete", "Удалить"), systemImage: "trash")
+                            Label("Delete", systemImage: "trash")
                         }
                     }
                     .contextMenu {
-                        Button(L("Remove from saved", "Убрать из сохранённых"), systemImage: "bookmark.slash") {
+                        Button("Remove from saved", systemImage: "bookmark.slash") {
                             store.unsaveReceipt(receipt.id)
                         }
-                        Button(L("Delete", "Удалить"), systemImage: "trash", role: .destructive) {
+                        Button("Delete", systemImage: "trash", role: .destructive) {
                             withAnimation { store.deleteReceipt(receipt.id) }
                         }
                     }

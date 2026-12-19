@@ -93,7 +93,7 @@ final class Account {
         let items = URLComponents(url: callback, resolvingAgainstBaseURL: false)?.queryItems ?? []
         guard let code = items.first(where: { $0.name == "code" })?.value else {
             let reason = items.first(where: { $0.name == "error_description" })?.value
-            throw SupabaseError.message(reason ?? L("Google sign-in didn't finish. Try again.", "Вход через Google не завершился. Попробуйте снова."))
+            throw SupabaseError.message(reason ?? "Google sign-in didn't finish. Try again.")
         }
         set(try await client.exchange(code: code, verifier: verifier))
     }
@@ -119,7 +119,7 @@ final class Account {
 
         if let error = values["error_description"] ?? values["error"] {
             linkProblem = values["error_code"] == "otp_expired"
-                ? L("That email link ran out or was already used. Send yourself a new one.", "Ссылка из письма устарела или уже использована. Отправьте себе новую.")
+                ? "That email link ran out or was already used. Send yourself a new one."
                 : error.replacingOccurrences(of: "+", with: " ")
             return
         }
@@ -138,7 +138,7 @@ final class Account {
             linkProblem = nil
             needsNewPassword = values["type"] == "recovery"
         } catch {
-            linkProblem = (error as? LocalizedError)?.errorDescription ?? L("That email link didn't work. Try again.", "Ссылка из письма не сработала. Попробуйте снова.")
+            linkProblem = (error as? LocalizedError)?.errorDescription ?? "That email link didn't work. Try again."
         }
     }
 

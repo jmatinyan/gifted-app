@@ -6,10 +6,10 @@ enum AppTab: Hashable, CaseIterable {
 
     var title: String {
         switch self {
-        case .gift: L("Gift", "Подарок")
-        case .saved: L("Saved", "Сохранено")
-        case .nearby: L("Nearby", "Рядом")
-        case .people: L("People", "Люди")
+        case .gift: "Gift"
+        case .saved: "Saved"
+        case .nearby: "Nearby"
+        case .people: "People"
         }
     }
 

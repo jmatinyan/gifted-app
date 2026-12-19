@@ -34,7 +34,7 @@ struct PeopleView: View {
 
         let undated = store.people.filter { $0.nextDate() == nil }
         if !undated.isEmpty {
-            result.append(MonthGroup(title: L("No date yet", "Без даты"), people: undated.map { (person: $0, days: Int?.none) }))
+            result.append(MonthGroup(title: "No date yet", people: undated.map { (person: $0, days: Int?.none) }))
         }
         return result
     }
@@ -43,10 +43,10 @@ struct PeopleView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 HStack(alignment: .top) {
-                    ScreenTitle(title: L("People", "Люди"), subtitle: L("Big days, in order. Press and hold someone to edit or delete.", "Важные дни по порядку. Нажмите и удерживайте человека, чтобы изменить или удалить."))
+                    ScreenTitle(title: "People", subtitle: "Big days, in order. Press and hold someone to edit or delete.")
                     Menu {
-                        Button(L("Add someone", "Добавить человека"), systemImage: "person.badge.plus") { adding = true }
-                        Button(L("Add from Contacts", "Добавить из контактов"), systemImage: "person.crop.circle") { importContacts() }
+                        Button("Add someone", systemImage: "person.badge.plus") { adding = true }
+                        Button("Add from Contacts", systemImage: "person.crop.circle") { importContacts() }
                     } label: {
                         Image(systemName: "plus")
                             .font(.system(size: 16, weight: .semibold))
@@ -55,20 +55,20 @@ struct PeopleView: View {
                             .background(Palette.pink, in: Circle())
                             .frame(width: 44, height: 44)
                     }
-                    .accessibilityLabel(L("Add someone", "Добавить человека"))
+                    .accessibilityLabel("Add someone")
                 }
 
                 if store.people.isEmpty {
                     VStack(spacing: 14) {
                         TagView(pose: .waving, height: 110)
-                        Text(L("Add the people you buy for, and I'll remind you before their big days.", "Добавьте людей, которым дарите подарки, и я напомню о их важных днях заранее."))
+                        Text("Add the people you buy for, and I'll remind you before their big days.")
                             .font(.giftedText(16))
                             .foregroundStyle(Palette.espresso)
                             .multilineTextAlignment(.center)
                         VStack(spacing: 10) {
-                            Button(L("Add someone", "Добавить человека")) { adding = true }
+                            Button("Add someone") { adding = true }
                                 .buttonStyle(.giftedPrimary)
-                            Button(L("Add from Contacts", "Добавить из контактов")) { importContacts() }
+                            Button("Add from Contacts") { importContacts() }
                                 .buttonStyle(.giftedSecondary)
                         }
                         .frame(maxWidth: 260)
@@ -88,8 +88,8 @@ struct PeopleView: View {
                             }
                             .buttonStyle(.plain)
                             .contextMenu {
-                                Button(L("Edit", "Изменить"), systemImage: "pencil") { editing = item.person }
-                                Button(L("Delete", "Удалить"), systemImage: "trash", role: .destructive) {
+                                Button("Edit", systemImage: "pencil") { editing = item.person }
+                                Button("Delete", systemImage: "trash", role: .destructive) {
                                     pendingDelete = item.person
                                 }
                             }
@@ -122,14 +122,14 @@ struct PeopleView: View {
             PersonEditor(person: person)
         }
         .confirmationDialog(
-            L("Delete \(pendingDelete?.name ?? "this person")?", "Удалить \(pendingDelete?.name ?? "этого человека")?"),
+            "Delete \(pendingDelete?.name ?? "this person")?",
             isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
             titleVisibility: .visible,
             presenting: pendingDelete
         ) { person in
-            Button(L("Delete", "Удалить"), role: .destructive) { store.deletePerson(person.id) }
+            Button("Delete", role: .destructive) { store.deletePerson(person.id) }
         } message: { _ in
-            Text(L("Their saved receipts stay in Saved.", "Сохранённые чеки останутся в разделе «Сохранено»."))
+            Text("Their saved receipts stay in Saved.")
         }
     }
 
@@ -139,9 +139,9 @@ struct PeopleView: View {
             let skipped = people.count - added
             switch (added, skipped) {
             case (0, 0): show(nil)
-            case (0, _): show(L("They're already in People", "Они уже есть в разделе «Люди»"))
-            case (1, _): show(L("Added 1 person", "Добавлен 1 человек"))
-            default: show(L("Added \(added) people", "Добавлено людей: \(added)"))
+            case (0, _): show("They're already in People")
+            case (1, _): show("Added 1 person")
+            default: show("Added \(added) people")
             }
         }
     }
@@ -167,7 +167,7 @@ private struct PersonRow: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(person.name)
                         .font(.giftedText(16, weight: .semibold))
-                    Text([person.relationship, person.occasion].compactMap { $0 }.map(Words.show).joined(separator: " · "))
+                    Text([person.relationship, person.occasion].compactMap { $0 }.joined(separator: " · "))
                         .font(.giftedText(13))
                         .foregroundStyle(Palette.ink)
                 }
@@ -230,7 +230,7 @@ struct PersonView: View {
                     PaperCard {
                         HStack {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(person.occasion.map(Words.show) ?? L("Big day", "Важный день"))
+                                Text(person.occasion ?? "Big day")
                                     .font(.giftedDisplay(17))
                                 Text(Fmt.dayAndDate(next))
                                     .font(.giftedMono(12))
@@ -247,23 +247,23 @@ struct PersonView: View {
 
                 if !person.notes.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        SectionLabel(title: L("Notes", "Заметки"), swatch: Palette.swatchDetails)
+                        SectionLabel(title: "Notes", swatch: Palette.swatchDetails)
                         Text(person.notes)
                             .font(.giftedText(15))
                             .foregroundStyle(Palette.espresso)
                     }
                 }
 
-                Button(L("Find a gift for \(person.firstName)", "Найти подарок для \(person.firstName)")) {
+                Button("Find a gift for \(person.firstName)") {
                     router.startGift(personID: person.id, occasion: person.occasion)
                 }
                 .buttonStyle(.giftedPrimary)
 
                 let receipts = store.receipts(for: person)
                 VStack(alignment: .leading, spacing: 10) {
-                    SectionLabel(title: L("Saved receipts", "Сохранённые чеки"), swatch: Palette.swatchBudget)
+                    SectionLabel(title: "Saved receipts", swatch: Palette.swatchBudget)
                     if receipts.isEmpty {
-                        Text(L("Receipts you save for \(person.firstName) show up here.", "Здесь появятся чеки, которые вы сохраните для \(person.firstName)."))
+                        Text("Receipts you save for \(person.firstName) show up here.")
                             .font(.giftedText(14))
                             .foregroundStyle(Palette.ink)
                     }
@@ -276,12 +276,12 @@ struct PersonView: View {
                 }
 
                 HStack(spacing: 12) {
-                    Button(L("Edit", "Изменить")) { editing = true }
+                    Button("Edit") { editing = true }
                         .buttonStyle(.giftedSecondary)
                     Button(role: .destructive) {
                         confirmDelete = true
                     } label: {
-                        Text(L("Delete", "Удалить")).foregroundStyle(Palette.deepPink)
+                        Text("Delete").foregroundStyle(Palette.deepPink)
                     }
                     .buttonStyle(.giftedSecondary)
                 }
@@ -293,33 +293,33 @@ struct PersonView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
-                    Button(L("Edit", "Изменить"), systemImage: "pencil") { editing = true }
-                    Button(L("Delete", "Удалить"), systemImage: "trash", role: .destructive) { confirmDelete = true }
+                    Button("Edit", systemImage: "pencil") { editing = true }
+                    Button("Delete", systemImage: "trash", role: .destructive) { confirmDelete = true }
                 } label: {
                     Image(systemName: "ellipsis.circle")
                         .foregroundStyle(Palette.espresso)
                 }
-                .accessibilityLabel(L("More", "Ещё"))
+                .accessibilityLabel("More")
             }
         }
         .sheet(isPresented: $editing) {
             PersonEditor(person: person)
         }
-        .confirmationDialog(L("Delete \(person.name)?", "Удалить \(person.name)?"), isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button(L("Delete", "Удалить"), role: .destructive) {
+        .confirmationDialog("Delete \(person.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
                 store.deletePerson(person.id)
                 dismiss()
             }
         } message: {
-            Text(L("Their saved receipts stay in Saved.", "Сохранённые чеки останутся в разделе «Сохранено»."))
+            Text("Their saved receipts stay in Saved.")
         }
     }
 
     private func summary(_ person: Person) -> String {
         var parts: [String] = []
-        if let relationship = person.relationship { parts.append(Words.show(relationship)) }
+        if let relationship = person.relationship { parts.append(relationship) }
         if let age = person.age { parts.append(Fmt.age(age)) }
-        return parts.isEmpty ? L("Tap ••• to add details", "Нажмите •••, чтобы добавить детали") : parts.joined(separator: " · ")
+        return parts.isEmpty ? "Tap ••• to add details" : parts.joined(separator: " · ")
     }
 }
 
@@ -356,61 +356,61 @@ struct PersonEditor: View {
                                 fill(from: picked)
                             }
                         } label: {
-                            Label(L("Fill in from Contacts", "Заполнить из контактов"), systemImage: "person.crop.circle")
+                            Label("Fill in from Contacts", systemImage: "person.crop.circle")
                         }
                     }
                 }
                 Section {
-                    TextField(L("Their name", "Имя"), text: $draft.name)
+                    TextField("Their name", text: $draft.name)
                         .textContentType(.name)
-                    Picker(L("Who they are to you", "Кем приходится вам"), selection: $draft.relationship) {
-                        Text(L("Not set", "Не выбрано")).tag(String?.none)
-                        ForEach(GiftOptions.relationships, id: \.self) { Text(Words.show($0)).tag(String?.some($0)) }
+                    Picker("Who they are to you", selection: $draft.relationship) {
+                        Text("Not set").tag(String?.none)
+                        ForEach(GiftOptions.relationships, id: \.self) { Text($0).tag(String?.some($0)) }
                     }
-                    TextField(L("Age (optional)", "Возраст (по желанию)"), text: $ageText)
+                    TextField("Age (optional)", text: $ageText)
                         .keyboardType(.numberPad)
                 }
-                Section(L("Their big day", "Их важный день")) {
-                    Picker(L("Occasion", "Повод"), selection: $draft.occasion) {
-                        Text(L("Not set", "Не выбрано")).tag(String?.none)
-                        ForEach(GiftOptions.occasions.filter { $0 != "Other" }, id: \.self) { Text(Words.show($0)).tag(String?.some($0)) }
+                Section("Their big day") {
+                    Picker("Occasion", selection: $draft.occasion) {
+                        Text("Not set").tag(String?.none)
+                        ForEach(GiftOptions.occasions.filter { $0 != "Other" }, id: \.self) { Text($0).tag(String?.some($0)) }
                     }
-                    Toggle(L("Add the date", "Добавить дату"), isOn: $hasDate.animation())
+                    Toggle("Add the date", isOn: $hasDate.animation())
                     if hasDate {
-                        DatePicker(L("Date", "Дата"), selection: $date, displayedComponents: .date)
-                        Toggle(L("Every year", "Каждый год"), isOn: $draft.repeatsYearly)
+                        DatePicker("Date", selection: $date, displayedComponents: .date)
+                        Toggle("Every year", isOn: $draft.repeatsYearly)
                     }
                 }
-                Section(L("Notes", "Заметки")) {
-                    TextField(L("Likes, sizes, things they already have", "Что любит, размеры, что у них уже есть"), text: $draft.notes, axis: .vertical)
+                Section("Notes") {
+                    TextField("Likes, sizes, things they already have", text: $draft.notes, axis: .vertical)
                         .lineLimit(3...8)
                 }
                 if !isNew {
                     Section {
-                        Button(L("Delete \(draft.firstName)", "Удалить \(draft.firstName)"), role: .destructive) { confirmDelete = true }
+                        Button("Delete \(draft.firstName)", role: .destructive) { confirmDelete = true }
                     }
                 }
             }
             .scrollDismissesKeyboard(.immediately)
-            .confirmationDialog(L("Delete \(draft.name)?", "Удалить \(draft.name)?"), isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button(L("Delete", "Удалить"), role: .destructive) {
+            .confirmationDialog("Delete \(draft.name)?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete", role: .destructive) {
                     store.deletePerson(draft.id)
                     dismiss()
                 }
             } message: {
-                Text(L("Their saved receipts stay in Saved.", "Сохранённые чеки останутся в разделе «Сохранено»."))
+                Text("Their saved receipts stay in Saved.")
             }
             .scrollContentBackground(.hidden)
             .background(Palette.kraft)
             .tint(Palette.espresso)
-            .navigationTitle(isNew ? L("Add someone", "Новый человек") : L("Edit \(draft.firstName)", "Изменить: \(draft.firstName)"))
+            .navigationTitle(isNew ? "Add someone" : "Edit \(draft.firstName)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L("Cancel", "Отмена")) { dismiss() }
+                    Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(L("Save", "Сохранить"), action: save)
+                    Button("Save", action: save)
                         .fontWeight(.semibold)
                         .disabled(!canSave)
                 }

@@ -34,8 +34,8 @@ struct ScreenTitle: View {
 
 /// Every way to sign in: Apple, Google, or email.
 struct SignInPanel: View {
-    var title = L("Save your gifts", "Сохраните подарки")
-    var subtitle: String? = L("Sign in to keep your receipts and people safe if you change phones.", "Войдите, чтобы чеки и люди сохранились, если вы смените телефон.")
+    var title = "Save your gifts"
+    var subtitle: String? = "Sign in to keep your receipts and people safe if you change phones."
 
     var body: some View {
         VStack(spacing: 12) {
@@ -56,7 +56,7 @@ struct SignInPanel: View {
 
             HStack(spacing: 10) {
                 Rectangle().fill(Palette.edge.opacity(0.5)).frame(height: 1)
-                Text(L("or use email", "или по почте"))
+                Text("or use email")
                     .font(.giftedText(13))
                     .foregroundStyle(Palette.ink)
                     .fixedSize()

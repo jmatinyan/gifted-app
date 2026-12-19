@@ -86,7 +86,7 @@ extension SectionLabel where Trailing == EmptyView {
 
 /// The small square X in the top corner of full screens.
 struct CloseButton: View {
-    var label = L("Close", "Закрыть")
+    var label = "Close"
     var action: () -> Void
 
     var body: some View {

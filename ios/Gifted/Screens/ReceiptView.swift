@@ -17,10 +17,10 @@ struct ReceiptView: View {
             } else {
                 VStack(spacing: 12) {
                     TagView(pose: .smiling, height: 90)
-                    Text(L("This receipt isn't here anymore.", "Этого чека больше нет."))
+                    Text("This receipt isn't here anymore.")
                         .font(.giftedText(16))
                         .foregroundStyle(Palette.espresso)
-                    Button(L("Go back", "Назад")) { dismiss() }
+                    Button("Go back") { dismiss() }
                         .buttonStyle(.giftedSecondary)
                         .frame(width: 200)
                 }
@@ -57,24 +57,24 @@ struct ReceiptView: View {
                                 router.peoplePath = NavigationPath([PeopleRoute.person(id)])
                             }
                         } label: {
-                            Label(L("Saved to \(firstName)'s page", "Сохранено на странице: \(firstName)"), systemImage: "checkmark")
+                            Label("Saved to \(firstName)'s page", systemImage: "checkmark")
                         }
                         .buttonStyle(.giftedSecondary)
                     } else {
-                        Button(L("Save receipt to \(firstName)'s page", "Сохранить чек для \(firstName)")) {
+                        Button("Save receipt to \(firstName)'s page") {
                             withAnimation { store.saveReceipt(receipt.id) }
                         }
                         .buttonStyle(.giftedPrimary)
                     }
 
-                    Button(L("Print 5 new ideas", "Напечатать 5 новых идей")) {
+                    Button("Print 5 new ideas") {
                         var again = receipt.request
                         again.avoid = Array((receipt.request.avoid + receipt.picks.map(\.title)).suffix(20))
                         router.startPrinting(again, personID: receipt.personID)
                     }
                     .buttonStyle(.giftedSecondary)
 
-                    Button(L("See on the map", "Показать на карте")) {
+                    Button("See on the map") {
                         router.showOnMap(receipt.picks.first?.searchQuery ?? "gift shop")
                     }
                     .buttonStyle(.giftedSecondary)
@@ -91,7 +91,7 @@ struct ReceiptView: View {
             HStack(alignment: .top, spacing: 12) {
                 TagView(pose: .laughing, height: 64)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(L("Five picks for \(firstName)", "Пять идей для \(firstName)"))
+                    Text("Five picks for \(firstName)")
                         .font(.giftedDisplay(24, weight: .bold))
                         .foregroundStyle(Palette.espresso)
                         .fixedSize(horizontal: false, vertical: true)
@@ -99,7 +99,7 @@ struct ReceiptView: View {
                         .font(.giftedMono(12))
                         .foregroundStyle(Palette.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text("\(L("NO.", "№")) \(Fmt.receiptNumber(receipt.number)) · \(Fmt.dayAndDate(receipt.createdAt).uppercased())")
+                    Text("\("NO.") \(Fmt.receiptNumber(receipt.number)) · \(Fmt.dayAndDate(receipt.createdAt).uppercased())")
                         .font(.giftedMono(11, weight: .medium))
                         .foregroundStyle(Palette.muted)
                 }
@@ -117,9 +117,9 @@ struct ReceiptView: View {
             DashedRule()
 
             VStack(spacing: 6) {
-                totalLine(L("ITEMS", "ИДЕЙ"), "\(receipt.picks.count)")
-                totalLine(L("PRICE RANGE", "ЦЕНЫ"), Fmt.priceRange(receipt.lowTotal, receipt.highTotal))
-                totalLine(L("BUDGET", "БЮДЖЕТ"), Fmt.budget(receipt.request.budgetMax))
+                totalLine("ITEMS", "\(receipt.picks.count)")
+                totalLine("PRICE RANGE", Fmt.priceRange(receipt.lowTotal, receipt.highTotal))
+                totalLine("BUDGET", Fmt.budget(receipt.request.budgetMax))
             }
 
             DashedRule()
@@ -138,7 +138,7 @@ struct ReceiptView: View {
     }
 
     private func detailLine(_ receipt: Receipt) -> String {
-        var parts = [Words.show(receipt.request.occasion)]
+        var parts = [receipt.request.occasion]
         if let date = receipt.request.occasionDate { parts.append(date) }
         parts.append(Fmt.budget(receipt.request.budgetMax))
         return parts.joined(separator: " · ")
@@ -190,20 +190,20 @@ private struct PickLine: View {
                 .foregroundStyle(Palette.ink)
                 .fixedSize(horizontal: false, vertical: true)
             if !pick.whereToLook.isEmpty {
-                Text(L("Look at \(pick.whereToLook)", "Где искать: \(pick.whereToLook)"))
+                Text("Look at \(pick.whereToLook)")
                     .font(.giftedText(13))
                     .foregroundStyle(Palette.muted)
             }
             HStack(spacing: 8) {
                 if let shoppingURL {
                     Link(destination: shoppingURL) {
-                        smallLabel(L("Order", "Заказать"), symbol: "bag")
+                        smallLabel("Order", symbol: "bag")
                     }
                 }
                 Button {
                     router.showOnMap(pick.searchQuery)
                 } label: {
-                    smallLabel(L("Nearby", "Рядом"), symbol: "mappin.and.ellipse")
+                    smallLabel("Nearby", symbol: "mappin.and.ellipse")
                 }
                 .buttonStyle(.plain)
             }

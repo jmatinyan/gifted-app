@@ -43,7 +43,7 @@ final class CloudSync {
             applyingAccount = false
         } catch {
             applyingAccount = false
-            problem = (error as? LocalizedError)?.errorDescription ?? L("Syncing didn't finish.", "Синхронизация не завершилась.")
+            problem = (error as? LocalizedError)?.errorDescription ?? "Syncing didn't finish."
         }
     }
 
@@ -59,7 +59,7 @@ final class CloudSync {
                 try await self.pushAll()
             } catch is CancellationError {
             } catch {
-                self.problem = (error as? LocalizedError)?.errorDescription ?? L("Syncing didn't finish.", "Синхронизация не завершилась.")
+                self.problem = (error as? LocalizedError)?.errorDescription ?? "Syncing didn't finish."
             }
         }
     }

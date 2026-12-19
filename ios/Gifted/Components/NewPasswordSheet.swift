@@ -13,15 +13,15 @@ struct NewPasswordSheet: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Text(L("Pick a new password", "Придумайте новый пароль"))
+            Text("Pick a new password")
                 .font(.giftedDisplay(24))
                 .foregroundStyle(Palette.espresso)
-            Text(L("You're signed in\(account.email.map { " as \($0)" } ?? ""). Type a new password to finish.", "Вы вошли\(account.email.map { " как \($0)" } ?? ""). Введите новый пароль, чтобы закончить."))
+            Text("You're signed in\(account.email.map { " as \($0)" } ?? ""). Type a new password to finish.")
                 .font(.giftedText(14))
                 .foregroundStyle(Palette.ink)
                 .multilineTextAlignment(.center)
 
-            SecureField(L("New password (8 or more characters)", "Новый пароль (не меньше 8 символов)"), text: $password)
+            SecureField("New password (8 or more characters)", text: $password)
                 .textContentType(.newPassword)
                 .submitLabel(.done)
                 .onSubmit(save)
@@ -30,7 +30,7 @@ struct NewPasswordSheet: View {
 
             Button(action: save) {
                 Group {
-                    if isWorking { ProgressView().tint(Palette.espresso) } else { Text(L("Save new password", "Сохранить пароль")) }
+                    if isWorking { ProgressView().tint(Palette.espresso) } else { Text("Save new password") }
                 }
             }
             .buttonStyle(.giftedPrimary)
@@ -43,7 +43,7 @@ struct NewPasswordSheet: View {
                     .multilineTextAlignment(.center)
             }
 
-            Button(L("Not now", "Не сейчас")) {
+            Button("Not now") {
                 account.needsNewPassword = false
                 dismiss()
             }
@@ -69,7 +69,7 @@ struct NewPasswordSheet: View {
                 try await account.setNewPassword(password)
                 dismiss()
             } catch {
-                problem = (error as? LocalizedError)?.errorDescription ?? L("That didn't save. Try again.", "Не сохранилось. Попробуйте снова.")
+                problem = (error as? LocalizedError)?.errorDescription ?? "That didn't save. Try again."
             }
             isWorking = false
         }

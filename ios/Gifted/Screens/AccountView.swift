@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Your account: your name, language, sign-in and your data.
+/// Your account: your name, sign-in and your data.
 struct AccountView: View {
     @Environment(Account.self) private var account
     @Environment(GiftedStore.self) private var store
@@ -8,7 +8,6 @@ struct AccountView: View {
     @Environment(CloudSync.self) private var sync
     @Environment(\.dismiss) private var dismiss
 
-    @State private var language = LanguageSettings.shared
     @State private var confirmDelete = false
     @State private var isDeleting = false
     @State private var deleteProblem: String?
@@ -25,72 +24,62 @@ struct AccountView: View {
                             .foregroundStyle(Palette.espresso)
                             .frame(width: 56, height: 56)
                             .background(Palette.pink.opacity(0.6), in: Circle())
-                        Text(account.firstName.map { L("Hi, \($0)", "Привет, \($0)") } ?? L("Your account", "Ваш аккаунт"))
+                        Text(account.firstName.map { "Hi, \($0)" } ?? "Your account")
                             .font(.giftedDisplay(20))
                             .foregroundStyle(Palette.espresso)
                     }
                     .padding(.vertical, 4)
 
-                    TextField(L("Your name", "Ваше имя"), text: $account.displayName)
+                    TextField("Your name", text: $account.displayName)
                         .textContentType(.name)
                         .autocorrectionDisabled()
                 }
 
                 Section {
-                    Picker(L("Language", "Язык"), selection: Binding(get: { language.current }, set: { language.choose($0) })) {
-                        Text("English").tag(AppLanguage.en)
-                        Text("Русский").tag(AppLanguage.ru)
-                    }
-                    .pickerStyle(.segmented)
-                } header: {
-                    Text(L("Language", "Язык"))
-                }
-
-                Section {
                     if account.isSignedIn {
-                        LabeledContent(L("Email", "Почта"), value: account.email ?? "")
+                        LabeledContent("Email", value: account.email ?? "")
                         Button {
                             Task { await sync.syncNow() }
                         } label: {
                             HStack {
-                                Text(L("Sync now", "Синхронизировать"))
+                                Text("Sync now")
                                 Spacer()
                                 if sync.isSyncing { ProgressView().controlSize(.small) }
                             }
                         }
                         .disabled(sync.isSyncing)
-                        Button(L("Sign out", "Выйти"), role: .destructive) { account.signOut() }
+                        Button("Sign out", role: .destructive) { account.signOut() }
                     } else {
                         SignInPanel(
-                            title: L("Keep your gifts safe", "Сохраните свои подарки"),
-                            subtitle: L("Sign in so your people and receipts can follow you to a new phone.", "Войдите, чтобы люди и чеки перешли с вами на новый телефон.")
+                            title: "Keep your gifts safe",
+                            subtitle: "Sign in so your people and receipts can follow you to a new phone."
                         )
                         .listRowBackground(Color.clear)
                         .listRowInsets(EdgeInsets())
                     }
                 } header: {
-                    Text(L("Sign in", "Вход"))
+                    Text("Sign in")
                 } footer: {
                     if account.isSignedIn {
                         if let problem = sync.problem {
                             Text(problem).foregroundStyle(Palette.deepPink)
                         } else if let lastSynced = sync.lastSynced {
-                            let synced = lastSynced.formatted(.relative(presentation: .named).locale(language.locale))
-                            Text(L("Last synced \(synced).", "Последняя синхронизация: \(synced)."))
+                            let synced = lastSynced.formatted(.relative(presentation: .named))
+                            Text("Last synced \(synced).")
                         } else {
-                            Text(L("Your people and receipts sync to your account.", "Ваши люди и чеки синхронизируются с аккаунтом."))
+                            Text("Your people and receipts sync to your account.")
                         }
                     }
                 }
 
                 Section {
-                    LabeledContent(L("People", "Люди"), value: "\(store.people.count)")
-                    LabeledContent(L("Saved receipts", "Сохранённые чеки"), value: "\(store.savedReceipts.count)")
+                    LabeledContent("People", value: "\(store.people.count)")
+                    LabeledContent("Saved receipts", value: "\(store.savedReceipts.count)")
                     Button {
                         confirmDelete = true
                     } label: {
                         HStack {
-                            Text(L("Delete all my data", "Удалить все мои данные"))
+                            Text("Delete all my data")
                             Spacer()
                             if isDeleting { ProgressView().controlSize(.small) }
                         }
@@ -98,14 +87,14 @@ struct AccountView: View {
                     .foregroundStyle(.red)
                     .disabled(isDeleting)
                 } header: {
-                    Text(L("Your data", "Ваши данные"))
+                    Text("Your data")
                 } footer: {
                     if let deleteProblem {
                         Text(deleteProblem).foregroundStyle(Palette.deepPink)
                     } else if account.isSignedIn {
-                        Text(L("Kept on this phone and in your account, so it follows you to a new phone.", "Хранится на этом телефоне и в аккаунте, поэтому перейдёт с вами на новый телефон."))
+                        Text("Kept on this phone and in your account, so it follows you to a new phone.")
                     } else {
-                        Text(L("Kept on this phone only. Sign in to keep a copy in your account.", "Хранится только на этом телефоне. Войдите, чтобы сохранить копию в аккаунте."))
+                        Text("Kept on this phone only. Sign in to keep a copy in your account.")
                     }
                 }
             }
@@ -113,22 +102,22 @@ struct AccountView: View {
             .scrollDismissesKeyboard(.immediately)
             .background(Palette.kraft)
             .tint(Palette.espresso)
-            .navigationTitle(L("Account", "Аккаунт"))
+            .navigationTitle("Account")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(L("Done", "Готово")) { dismiss() }
+                    Button("Done") { dismiss() }
                         .fontWeight(.semibold)
                 }
             }
-            .confirmationDialog(L("Delete all your data?", "Удалить все ваши данные?"), isPresented: $confirmDelete, titleVisibility: .visible) {
-                Button(L("Delete everything", "Удалить всё"), role: .destructive) {
+            .confirmationDialog("Delete all your data?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("Delete everything", role: .destructive) {
                     Task { await deleteEverything() }
                 }
             } message: {
                 Text(account.isSignedIn
-                     ? L("This deletes your account and removes every person and receipt from this phone and from your account. It can't be undone.", "Это удалит ваш аккаунт и всех людей и чеки с этого телефона и из аккаунта. Отменить это нельзя.")
-                     : L("This removes every person and receipt from this phone. It can't be undone.", "Это удалит всех людей и чеки с этого телефона. Отменить это нельзя."))
+                     ? "This deletes your account and removes every person and receipt from this phone and from your account. It can't be undone."
+                     : "This removes every person and receipt from this phone. It can't be undone.")
             }
         }
     }
@@ -149,7 +138,7 @@ struct AccountView: View {
                 try await account.deleteAccount()
             } catch {
                 deleteProblem = (error as? LocalizedError)?.errorDescription
-                    ?? L("Your account couldn't be deleted. Nothing was removed. Try again.", "Не получилось удалить аккаунт. Ничего не удалено. Попробуйте снова.")
+                    ?? "Your account couldn't be deleted. Nothing was removed. Try again."
                 isDeleting = false
                 return
             }
