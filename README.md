@@ -2,12 +2,23 @@
 
 An iPhone app that finds gift ideas and prints them on a gift receipt. Tell it who the gift is for, their age, the occasion, the vibe and your budget, and it prints five picks you can order online or find in a shop nearby.
 
-The repo has two parts:
+The repo has three parts:
 
 - **`ios/`** is the SwiftUI app (iOS 17 and up).
-- **`server/`** is a small Node server that asks the Claude API for gift ideas. The API key lives here, never in the app.
+- **`supabase/`** holds the online server: the `gift-picks` Edge Function, which checks the person is signed in, caps receipts at 25 a day per person, and asks the Claude API for ideas. The app uses it by default.
+- **`server/`** is the same gift finder as a small Node server, for testing on your Mac. The API key lives on the server, never in the app.
 
-## Run it
+## The online server
+
+The app calls `https://<project>.supabase.co/functions/v1/gift-picks` with the signed-in person's token. It needs one secret, added once in the Supabase dashboard under **Edge Functions > Secrets**:
+
+- `ANTHROPIC_API_KEY`: a key from platform.claude.com.
+
+Optional: `GIFT_DAILY_LIMIT` changes the 25-a-day cap. In the app, **Account > Server > Test connection** says whether the key is set.
+
+## Run it on your Mac (testing)
+
+In the app, turn on **Account > Server > Use my Mac's server** to use the Node server below instead of the online one.
 
 You need a Mac with Xcode 16 or newer and Node 20 or newer.
 
@@ -57,7 +68,7 @@ The starting address and token also live in `ios/Gifted/App/Config.swift`.
 ## What's in the app
 
 - **Welcome:** Tag waves hello. The nav bar shows up once you start.
-- **Gift:** the home screen, then the Ask form (who, who they are to you, age, occasion, up to three vibes, budget, details), then the printed receipt. The choices drift sideways in rows that loop forever. Drag any row to move them all.
+- **Gift:** the home screen, then the Ask questions in 3 steps (who and who they are to you, the occasion, then the vibe, budget and optional details), then the printed receipt. Sign-in comes while the receipt prints.
 - **Account:** your name, sign-in with Apple, Google or email, syncing, the server address and token with a connection test, and a button to delete all your data.
 - **Saved:** receipts you kept.
 - **Nearby:** a map of shops for a pick, or for quick categories like florists and bookstores.

@@ -93,18 +93,22 @@ struct AccountView: View {
                 }
 
                 Section {
-                    LabeledContent(L("Address", "Адрес")) {
-                        TextField("http://localhost:8787", text: $server.address)
-                            .multilineTextAlignment(.trailing)
-                            .keyboardType(.URL)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                    }
-                    LabeledContent(L("Token", "Токен")) {
-                        SecureField("APP_TOKEN", text: $server.token)
-                            .multilineTextAlignment(.trailing)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
+                    Toggle(L("Use my Mac's server", "Сервер на моём Mac"), isOn: $server.useMacServer)
+                        .tint(Palette.pink)
+                    if server.useMacServer {
+                        LabeledContent(L("Address", "Адрес")) {
+                            TextField("http://localhost:8787", text: $server.address)
+                                .multilineTextAlignment(.trailing)
+                                .keyboardType(.URL)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        }
+                        LabeledContent(L("Token", "Токен")) {
+                            SecureField("APP_TOKEN", text: $server.token)
+                                .multilineTextAlignment(.trailing)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                        }
                     }
                     Button {
                         Task { await testConnection() }
@@ -128,9 +132,14 @@ struct AccountView: View {
                     case .failed(let message): Text(message).foregroundStyle(Palette.deepPink)
                     case .passed: Text(L("Connected. Printing will work.", "Связь есть. Печать будет работать."))
                     default:
-                        Text(L("In the Simulator use http://localhost:8787. On your iPhone, use the address the server prints on your Mac, on the same Wi-Fi. The token must match APP_TOKEN in server/.env.", "В симуляторе используйте http://localhost:8787. На iPhone используйте адрес, который сервер показывает на Mac, в той же сети Wi-Fi. Токен должен совпадать с APP_TOKEN в server/.env."))
+                        if server.useMacServer {
+                            Text(L("For testing. In the Simulator use http://localhost:8787. On your iPhone, use the address the server prints on your Mac, on the same Wi-Fi.", "Для проверки. В симуляторе используйте http://localhost:8787. На iPhone используйте адрес, который сервер показывает на Mac, в той же сети Wi-Fi."))
+                        } else {
+                            Text(L("GIFTED uses its online server. Nothing to set up.", "GIFTED использует свой онлайн-сервер. Настраивать ничего не нужно."))
+                        }
                     }
                 }
+                .onChange(of: server.useMacServer) { _, _ in testState = .idle }
                 .onChange(of: server.address) { _, _ in testState = .idle }
                 .onChange(of: server.token) { _, _ in testState = .idle }
 

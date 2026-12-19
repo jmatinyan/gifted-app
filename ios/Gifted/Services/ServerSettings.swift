@@ -1,14 +1,21 @@
 import Foundation
 import Observation
 
-/// The server address and token the app uses. They start from Config and can be
-/// changed in the app under Account > Server, so testing on a phone needs no rebuild.
+/// Which server the app uses. Normally that's GIFTED's online server in Supabase.
+/// For testing, Account > Server can switch to the server on your Mac, with its
+/// address and token, so trying changes on a phone needs no rebuild.
 @Observable
 final class ServerSettings {
     static let shared = ServerSettings()
 
     private let urlKey = "gifted.server.url"
     private let tokenKey = "gifted.server.token"
+    private let macKey = "gifted.server.useMac"
+
+    /// Off: the online server. On: the server running on your Mac.
+    var useMacServer: Bool {
+        didSet { UserDefaults.standard.set(useMacServer, forKey: macKey) }
+    }
 
     var address: String {
         didSet { UserDefaults.standard.set(address, forKey: urlKey) }
@@ -21,6 +28,7 @@ final class ServerSettings {
     private init() {
         address = UserDefaults.standard.string(forKey: urlKey) ?? Config.serverURL
         token = UserDefaults.standard.string(forKey: tokenKey) ?? Config.appToken
+        useMacServer = UserDefaults.standard.bool(forKey: macKey)
     }
 
     /// The address as a URL. Adds http:// when it's left off.
@@ -40,5 +48,6 @@ final class ServerSettings {
     func resetToDefaults() {
         address = Config.serverURL
         token = Config.appToken
+        useMacServer = false
     }
 }
