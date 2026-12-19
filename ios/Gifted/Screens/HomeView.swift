@@ -277,7 +277,7 @@ private struct WelcomeView: View {
                     .foregroundStyle(Palette.espresso)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text(L("Tell GIFTED who it's for, the occasion and the vibe. It prints five ideas and shows which shops nearby have them.", "Расскажите GIFTED, для кого подарок, какой повод и стиль. Он напечатает пять идей и покажет, в каких магазинах рядом они есть."))
+                Text(L("Tell me who it's for and I'll print five ideas on a receipt.", "Расскажите, для кого подарок, и я напечатаю пять идей на чеке."))
                     .font(.giftedText(16))
                     .foregroundStyle(Palette.ink)
                     .fixedSize(horizontal: false, vertical: true)
