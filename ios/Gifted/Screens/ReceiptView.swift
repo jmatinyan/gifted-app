@@ -81,14 +81,9 @@ struct ReceiptView: View {
 
     private func paper(_ receipt: Receipt, firstName: String) -> some View {
         VStack(alignment: .leading, spacing: 18) {
-            // Tag and the wordmark sit on the left; the title and details sit on the right.
+            // Tag sits on the left; the title and details sit on the right.
             HStack(alignment: .top, spacing: 12) {
-                VStack(spacing: 2) {
-                    TagView(pose: .laughing, height: 64)
-                    Text("Gifted")
-                        .font(.giftedDisplay(15, weight: .bold))
-                        .foregroundStyle(Palette.espresso)
-                }
+                TagView(pose: .laughing, height: 64)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(L("Five picks for \(firstName)", "Пять идей для \(firstName)"))
                         .font(.giftedDisplay(24, weight: .bold))
@@ -139,7 +134,6 @@ struct ReceiptView: View {
     private func detailLine(_ receipt: Receipt) -> String {
         var parts = [Words.show(receipt.request.occasion)]
         if let date = receipt.request.occasionDate { parts.append(date) }
-        if !receipt.request.vibes.isEmpty { parts.append(receipt.request.vibes.map(Words.show).joined(separator: ", ")) }
         parts.append(Fmt.budget(receipt.request.budgetMax))
         return parts.joined(separator: " · ")
     }
