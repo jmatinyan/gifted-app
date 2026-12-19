@@ -111,20 +111,29 @@ struct PrimaryButtonStyle: ButtonStyle {
         configuration.label
             .font(.giftedText(16, weight: .semibold))
             .foregroundStyle(Palette.espresso)
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: GiftedButton.height)
             .background(Palette.pink, in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.espresso.opacity(0.15), lineWidth: 1))
             .opacity(configuration.isPressed ? 0.8 : 1)
     }
 }
 
+/// One height for both button styles, so a pink button and a paper button match side by side.
+enum GiftedButton {
+    static let height: CGFloat = 52
+}
+
 /// A paper button with a brown outline, for second choices.
 struct SecondaryButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.giftedText(15, weight: .medium))
+            .font(.giftedText(16, weight: .medium))
             .foregroundStyle(Palette.espresso)
-            .frame(maxWidth: .infinity, minHeight: 48)
+            .multilineTextAlignment(.center)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, minHeight: GiftedButton.height)
             .background(Palette.paper, in: RoundedRectangle(cornerRadius: 10))
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(Palette.edge, lineWidth: 1))
             .opacity(configuration.isPressed ? 0.75 : 1)
