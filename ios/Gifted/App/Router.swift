@@ -74,9 +74,13 @@ final class Router {
         printJob = PrintJob(request: request, personID: personID)
     }
 
+    /// Opens a receipt on the Gift tab with only Home behind it,
+    /// so going back never walks through the questions again.
     func showReceipt(_ id: UUID) {
         tab = .gift
-        giftPath.append(GiftRoute.receipt(id))
+        var path = NavigationPath()
+        path.append(GiftRoute.receipt(id))
+        giftPath = path
     }
 
     func showOnMap(_ query: String) {

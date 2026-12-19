@@ -100,7 +100,7 @@ struct RootView: View {
                         case .ask(let personID, let occasion):
                             AskView(personID: personID, occasion: occasion)
                         case .receipt(let id):
-                            ReceiptView(receiptID: id)
+                            ReceiptView(receiptID: id, onClose: router.backToGiftHome)
                         }
                     }
             }

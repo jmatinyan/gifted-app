@@ -7,6 +7,8 @@ struct ReceiptView: View {
     @Environment(\.dismiss) private var dismiss
 
     let receiptID: UUID
+    /// What the X does. The Gift tab sends it straight home; other tabs just go back.
+    var onClose: (() -> Void)? = nil
 
     var body: some View {
         Group {
@@ -29,6 +31,10 @@ struct ReceiptView: View {
         .giftedScreen()
     }
 
+    private func close() {
+        if let onClose { onClose() } else { dismiss() }
+    }
+
     private func content(_ receipt: Receipt) -> some View {
         let person = store.person(receipt.personID)
         let firstName = person?.firstName ?? receipt.request.name.split(separator: " ").first.map(String.init) ?? receipt.request.name
@@ -37,7 +43,7 @@ struct ReceiptView: View {
             VStack(spacing: 16) {
                 HStack {
                     Spacer()
-                    CloseButton { dismiss() }
+                    CloseButton { close() }
                         .padding(.trailing, -10)
                 }
 
