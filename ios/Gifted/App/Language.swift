@@ -64,6 +64,8 @@ enum Words {
     private static let russian: [String: String] = [
         // Who they are to you
         "Partner": "Партнёр",
+        "Mother": "Мама",
+        "Father": "Папа",
         "Mom": "Мама",
         "Dad": "Папа",
         "Grandparent": "Бабушка или дедушка",
@@ -85,6 +87,7 @@ enum Words {
         "Graduation": "Выпускной",
         "New job": "Новая работа",
         "Thank you": "В знак благодарности",
+        "Get well soon": "Выздоравливай",
         "Birthday": "День рождения",
 
         // Vibes

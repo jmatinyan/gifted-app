@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Shown while the receipt prints. People who aren't signed in see the sign-in
-/// choices here, so the wait does double duty, and can skip it.
+/// Shown while the receipt prints. People who aren't signed in sign in here
+/// while they wait, and see their ideas once they have.
 struct PrintingSheet: View {
     @Environment(GiftedStore.self) private var store
     @Environment(Account.self) private var account
@@ -16,7 +16,6 @@ struct PrintingSheet: View {
     }
 
     @State private var phase = Phase.printing
-    @State private var skippedSignIn = false
     @State private var attempt = 0
 
     var body: some View {
@@ -48,15 +47,8 @@ struct PrintingSheet: View {
                     .padding(.top, 12)
                 }
 
-                if !isFailed && !account.isSignedIn && !skippedSignIn {
-                    SignInPanel(subtitle: L("While your picks print, sign in to keep \(job.request.name)'s receipt.", "Пока идеи печатаются, войдите, чтобы сохранить чек для \(job.request.name)."))
-                    Button(L("Not now, just show my ideas", "Не сейчас, просто покажите идеи")) {
-                        skippedSignIn = true
-                        finishIfReady()
-                    }
-                    .font(.giftedText(15, weight: .medium))
-                    .foregroundStyle(Palette.ink)
-                    .padding(.top, 2)
+                if !isFailed && !account.isSignedIn {
+                    SignInPanel(title: L("Sign in to see your ideas", "Войдите, чтобы увидеть идеи"), subtitle: nil)
                 }
 
                 Spacer(minLength: 0)
@@ -93,7 +85,7 @@ struct PrintingSheet: View {
 
     /// Goes to the receipt once it's printed and the sign-in choice is made.
     private func finishIfReady() {
-        guard case .ready(let id) = phase, account.isSignedIn || skippedSignIn else { return }
+        guard case .ready(let id) = phase, account.isSignedIn else { return }
         router.printJob = nil
         router.showReceipt(id)
     }

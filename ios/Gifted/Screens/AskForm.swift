@@ -59,7 +59,7 @@ final class AskForm {
     func prefill(from person: Person) {
         guard name.isEmpty else { return }
         name = person.name
-        relationship = person.relationship
+        relationship = GiftOptions.currentRelationship(person.relationship)
         if let personAge = person.age {
             age = Double(personAge)
             ageSet = true

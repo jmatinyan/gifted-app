@@ -62,6 +62,8 @@ final class Router {
     var peoplePath = NavigationPath()
     var nearbyQuery: String?
     var printJob: PrintJob?
+    /// True while the gift questions are open, so the tab bar steps aside.
+    var isAsking = false
 
     func startGift(personID: UUID? = nil, occasion: String? = nil) {
         tab = .gift

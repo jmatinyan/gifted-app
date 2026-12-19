@@ -12,7 +12,7 @@ struct RootView: View {
 
     /// The welcome page has no nav bar, and the bar steps aside while you type
     /// so it never sits on top of the keyboard or the box you're typing in.
-    private var showsNavBar: Bool { store.hasOnboarded && !keyboard.isVisible }
+    private var showsNavBar: Bool { store.hasOnboarded && !keyboard.isVisible && !router.isAsking }
 
     var body: some View {
         @Bindable var router = router

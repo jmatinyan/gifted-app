@@ -123,17 +123,31 @@ struct Receipt: Identifiable, Codable, Hashable {
 
 /// The choices on the Ask screen, in the order the mockup shows them.
 enum GiftOptions {
-    static let relationships = ["Partner", "Mom", "Dad", "Grandparent", "Child", "Sibling", "Best friend", "Friend", "Coworker", "Other"]
+    /// Close family first, then friends and work.
+    static let relationships = ["Partner", "Mother", "Father", "Sibling", "Child", "Grandparent", "Best friend", "Friend", "Coworker", "Other"]
 
+    /// The most common occasions. Anything else goes under Other.
     static let occasions = [
-        "Just because", "Housewarming", "First visit to their home", "Wedding", "Engagement",
-        "Baby shower", "Anniversary", "Graduation", "New job", "Thank you", "Other",
+        "Just because", "Thank you", "Get well soon", "Housewarming", "Engagement",
+        "Wedding", "Anniversary", "Baby shower", "Graduation", "New job", "Other",
     ]
 
-    static let vibeRowOne = ["Cozy", "Trendy", "Y2K", "Preppy", "Cheerful", "Romantic", "Funny", "Traditional", "Minimal"]
-    static let vibeRowTwo = ["Serious", "Professional", "Sentimental", "Vintage", "Artsy", "Luxe", "Outdoorsy", "Self-care", "Techy"]
+    /// Grouped by feel: warm and fun, then classic, then polished, then interests.
+    static let vibes = [
+        "Cozy", "Sentimental", "Romantic", "Cheerful", "Funny", "Trendy", "Y2K",
+        "Traditional", "Vintage", "Minimal", "Preppy",
+        "Luxe", "Professional", "Serious",
+        "Artsy", "Techy", "Outdoorsy", "Self-care",
+    ]
 
-    static var vibes: [String] { vibeRowOne + vibeRowTwo }
+    /// Older saves used Mom and Dad. They read as Mother and Father now.
+    static func currentRelationship(_ saved: String?) -> String? {
+        switch saved {
+        case "Mom": "Mother"
+        case "Dad": "Father"
+        default: saved
+        }
+    }
 
     static let maxVibes = 3
     static let budgetRange = 10.0...1000.0

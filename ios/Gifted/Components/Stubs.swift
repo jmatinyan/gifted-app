@@ -17,7 +17,7 @@ struct TicketPill: View {
     }
 }
 
-/// How a ticket-stub pill looks. The moving rows use this with their own tap handling.
+/// How a ticket-stub pill looks. It grows with the phone's text size and never stretches taller than its words need.
 struct TicketStub: View {
     var number: String?
     var label: String
@@ -47,7 +47,8 @@ struct TicketStub: View {
                 .padding(.leading, number == nil ? 16 : 9)
                 .padding(.trailing, 16)
         }
-        .frame(height: 40)
+        .frame(minHeight: 40)
+        .fixedSize(horizontal: false, vertical: true)
         .background(isOn ? Palette.espresso : Palette.paper, in: TicketShape())
         .overlay(TicketShape().stroke(isOn ? Palette.espresso : Palette.edge, lineWidth: 1))
         .contentShape(TicketShape())

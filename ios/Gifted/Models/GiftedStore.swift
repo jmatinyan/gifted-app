@@ -165,7 +165,7 @@ final class GiftedStore {
     func merge(people remotePeople: [Person], receipts remoteReceipts: [Receipt]) {
         let localPeople = Set(people.map(\.id))
         let localReceipts = Set(receipts.map(\.id))
-        people += remotePeople.filter { !localPeople.contains($0.id) }
+        people += remotePeople.filter { !localPeople.contains($0.id) }.map(Self.updated)
         receipts += remoteReceipts.filter { !localReceipts.contains($0.id) }
         people.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         nextReceiptNumber = max(nextReceiptNumber, (receipts.map(\.number).max() ?? 0) + 1)
@@ -182,12 +182,19 @@ final class GiftedStore {
         save()
     }
 
+    /// Brings an older saved person up to today's choices, like Mom becoming Mother.
+    private static func updated(_ person: Person) -> Person {
+        var person = person
+        person.relationship = GiftOptions.currentRelationship(person.relationship)
+        return person
+    }
+
     // MARK: Disk
 
     private func load() {
         guard let data = try? Data(contentsOf: fileURL),
               let snap = try? JSONDecoder().decode(Snapshot.self, from: data) else { return }
-        people = snap.people
+        people = snap.people.map(Self.updated)
         receipts = snap.receipts
         nextReceiptNumber = max(snap.nextReceiptNumber, (snap.receipts.map(\.number).max() ?? 0) + 1)
         hasOnboarded = snap.hasOnboarded

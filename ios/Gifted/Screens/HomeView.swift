@@ -269,6 +269,8 @@ private struct WelcomeView: View {
         VStack(spacing: 20) {
             Spacer(minLength: 12)
             TagView(pose: .waving, height: 170)
+            // The room goes between Tag and the words, so the words sit just above the buttons.
+            Spacer(minLength: 20)
             VStack(spacing: 8) {
                 Text("GIFTED")
                     .font(.giftedDisplay(40, weight: .bold))
@@ -281,7 +283,8 @@ private struct WelcomeView: View {
                     .multilineTextAlignment(.center)
             }
             .foregroundStyle(Palette.espresso)
-            Spacer(minLength: 20)
+            .padding(.top, 8)
+            .padding(.bottom, 8)
             VStack(spacing: 12) {
                 Button(L("Start my first gift", "Начать первый подарок")) {
                     store.finishOnboarding()

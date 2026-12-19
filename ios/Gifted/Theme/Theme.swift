@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 extension Color {
     init(hex: UInt32, opacity: Double = 1) {
@@ -43,15 +44,21 @@ enum Palette {
 /// real fonts are bundled.
 extension Font {
     static func giftedDisplay(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font {
-        .system(size: size, weight: weight, design: .serif)
+        .system(size: scaled(size), weight: weight, design: .serif)
     }
 
     static func giftedMono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight, design: .monospaced)
+        .system(size: scaled(size), weight: weight, design: .monospaced)
     }
 
     static func giftedText(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .system(size: size, weight: weight)
+        .system(size: scaled(size), weight: weight)
+    }
+
+    /// Grows text with the phone's text size setting, up to a third bigger,
+    /// so screens stay readable without pushing buttons off small phones.
+    private static func scaled(_ size: CGFloat) -> CGFloat {
+        min(UIFontMetrics.default.scaledValue(for: size), size * 1.35)
     }
 }
 

@@ -34,22 +34,15 @@ struct AccountView: View {
                             .foregroundStyle(Palette.espresso)
                             .frame(width: 56, height: 56)
                             .background(Palette.pink.opacity(0.6), in: Circle())
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(account.firstName.map { L("Hi, \($0)", "Привет, \($0)") } ?? L("Your account", "Ваш аккаунт"))
-                                .font(.giftedDisplay(20))
-                            Text(statusLine)
-                                .font(.giftedText(13))
-                                .foregroundStyle(Palette.ink)
-                        }
-                        .foregroundStyle(Palette.espresso)
+                        Text(account.firstName.map { L("Hi, \($0)", "Привет, \($0)") } ?? L("Your account", "Ваш аккаунт"))
+                            .font(.giftedDisplay(20))
+                            .foregroundStyle(Palette.espresso)
                     }
                     .padding(.vertical, 4)
 
                     TextField(L("Your name", "Ваше имя"), text: $account.displayName)
                         .textContentType(.name)
                         .autocorrectionDisabled()
-                } footer: {
-                    Text(L("GIFTED uses your name to greet you and to sign thank-you notes.", "GIFTED использует ваше имя, чтобы здороваться и подписывать открытки."))
                 }
 
                 Section {
@@ -57,8 +50,9 @@ struct AccountView: View {
                         Text("English").tag(AppLanguage.en)
                         Text("Русский").tag(AppLanguage.ru)
                     }
-                } footer: {
-                    Text(L("Gift ideas print in the language you pick here.", "Идеи подарков печатаются на выбранном здесь языке."))
+                    .pickerStyle(.segmented)
+                } header: {
+                    Text(L("Language", "Язык"))
                 }
 
                 Section {
@@ -193,10 +187,6 @@ struct AccountView: View {
     private var initials: String {
         let letters = (account.firstName ?? "").prefix(1)
         return letters.isEmpty ? "?" : letters.uppercased()
-    }
-
-    private var statusLine: String {
-        account.isSignedIn ? L("Signed in. Your gifts are backed up.", "Вы вошли. Подарки сохранены в аккаунте.") : L("Not signed in. Your gifts stay on this phone.", "Вы не вошли. Подарки хранятся только на этом телефоне.")
     }
 
     /// Deletes the account first when signed in, so nothing is left behind
