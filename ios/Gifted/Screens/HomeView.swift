@@ -271,18 +271,20 @@ private struct WelcomeView: View {
             WelcomeReceipt()
             // The room goes between the receipt and the words, so the words sit just above the buttons.
             Spacer(minLength: 20)
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .center, spacing: 12) {
                 Text(L("Let's find your first gift.", "Найдём ваш первый подарок."))
                     .font(.giftedDisplay(32, weight: .bold))
                     .foregroundStyle(Palette.espresso)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                 Text(L("Tell me who it's for and I'll print five ideas on a receipt.", "Расскажите, для кого подарок, и я напечатаю пять идей на чеке."))
                     .font(.giftedText(16))
                     .foregroundStyle(Palette.ink)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .center)
             .padding(.bottom, 8)
             VStack(spacing: 12) {
                 Button(L("Start my first gift", "Начать первый подарок")) {
