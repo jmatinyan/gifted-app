@@ -15,6 +15,8 @@ struct AuthSession: Codable, Equatable {
     var expiresAt: Date
     var userID: String
     var email: String?
+    /// The name the sign-in shared, like the one on a Google account.
+    var name: String? = nil
 
     /// True a minute before the access token runs out, so it gets refreshed in time.
     var needsRefresh: Bool { expiresAt.timeIntervalSinceNow < 60 }
@@ -88,10 +90,10 @@ struct SupabaseClient {
     }
 
     /// Who a fresh token from an email link belongs to.
-    func user(token: String) async throws -> (id: String, email: String?) {
+    func user(token: String) async throws -> (id: String, email: String?, name: String?) {
         let data = try await send("auth/v1/user", method: "GET", token: token)
         let user = try JSONDecoder().decode(SessionReply.User.self, from: data)
-        return (user.id, user.email)
+        return (user.id, user.email, user.displayName)
     }
 
     // MARK: Apple and Google
@@ -175,8 +177,23 @@ struct SupabaseClient {
 
     private struct SessionReply: Decodable {
         struct User: Decodable {
+            struct Metadata: Decodable {
+                let full_name: String?
+                let name: String?
+                let given_name: String?
+            }
             let id: String
             let email: String?
+            let user_metadata: Metadata?
+
+            /// Google sends the whole name as full_name or name.
+            var displayName: String? {
+                let m = user_metadata
+                let found = [m?.full_name, m?.name, m?.given_name]
+                    .compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .first { !$0.isEmpty }
+                return found
+            }
         }
         let access_token: String
         let refresh_token: String
@@ -202,7 +219,8 @@ struct SupabaseClient {
             refreshToken: reply.refresh_token,
             expiresAt: Date.now.addingTimeInterval(reply.expires_in),
             userID: reply.user.id,
-            email: reply.user.email
+            email: reply.user.email,
+            name: reply.user.displayName
         )
     }
 

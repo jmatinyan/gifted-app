@@ -133,7 +133,8 @@ final class Account {
                 refreshToken: refresh,
                 expiresAt: Date.now.addingTimeInterval(lifetime),
                 userID: user.id,
-                email: user.email
+                email: user.email,
+                name: user.name
             ))
             linkProblem = nil
             needsNewPassword = values["type"] == "recovery"
@@ -187,6 +188,10 @@ final class Account {
 
     private func set(_ newSession: AuthSession?) {
         session = newSession
+        // Fills in your name from Google (or the account) if you haven't typed one.
+        if displayName.trimmingCharacters(in: .whitespaces).isEmpty, let name = newSession?.name, !name.isEmpty {
+            displayName = name
+        }
         Keychain.save(newSession.flatMap { try? JSONEncoder().encode($0) }, for: sessionKey)
     }
 }
