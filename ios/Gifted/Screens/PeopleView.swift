@@ -218,7 +218,7 @@ struct PersonView: View {
                     Avatar(person: person, size: 72)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(person.name)
-                            .font(.giftedDisplay(28, weight: .bold))
+                            .font(.giftedDisplay(23, weight: .bold))
                         Text(summary(person))
                             .font(.giftedText(14))
                             .foregroundStyle(Palette.ink)

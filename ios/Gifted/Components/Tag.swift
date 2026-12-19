@@ -26,7 +26,7 @@ struct GiftedHeader: View {
         HStack(spacing: 8) {
             TagView(pose: pose, height: 44)
             Text("GIFTED")
-                .font(.giftedDisplay(28, weight: .bold))
+                .font(.giftedDisplay(22, weight: .bold))
                 .tracking(2)
                 .foregroundStyle(Palette.espresso)
         }

@@ -92,7 +92,7 @@ struct ReceiptView: View {
                 TagView(pose: .laughing, height: 64)
                 VStack(alignment: .leading, spacing: 6) {
                     Text(L("Five picks for \(firstName)", "Пять идей для \(firstName)"))
-                        .font(.giftedDisplay(24, weight: .bold))
+                        .font(.giftedDisplay(22, weight: .bold))
                         .foregroundStyle(Palette.espresso)
                         .fixedSize(horizontal: false, vertical: true)
                     Text(detailLine(receipt))

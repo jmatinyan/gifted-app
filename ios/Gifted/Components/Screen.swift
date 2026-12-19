@@ -19,7 +19,7 @@ struct ScreenTitle: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.giftedDisplay(30, weight: .bold))
+                .font(.giftedDisplay(24, weight: .bold))
                 .foregroundStyle(Palette.espresso)
                 .accessibilityAddTraits(.isHeader)
             if let subtitle {

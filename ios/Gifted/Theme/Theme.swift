@@ -43,8 +43,9 @@ enum Palette {
 /// and the system face for body text (Work Sans). The system versions stand in until the
 /// real fonts are bundled.
 extension Font {
+    /// Headings grow less with the phone's text size, so big titles stay tidy.
     static func giftedDisplay(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font {
-        .system(size: scaled(size), weight: weight, design: .serif)
+        .system(size: scaled(size, cap: size >= 20 ? 1.15 : 1.35), weight: weight, design: .serif)
     }
 
     static func giftedMono(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
@@ -57,8 +58,8 @@ extension Font {
 
     /// Grows text with the phone's text size setting, up to a third bigger,
     /// so screens stay readable without pushing buttons off small phones.
-    private static func scaled(_ size: CGFloat) -> CGFloat {
-        min(UIFontMetrics.default.scaledValue(for: size), size * 1.35)
+    private static func scaled(_ size: CGFloat, cap: CGFloat = 1.35) -> CGFloat {
+        min(UIFontMetrics.default.scaledValue(for: size), size * cap)
     }
 }
 

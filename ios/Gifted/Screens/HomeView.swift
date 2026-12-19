@@ -273,7 +273,7 @@ private struct WelcomeView: View {
             Spacer(minLength: 20)
             VStack(alignment: .center, spacing: 12) {
                 Text(L("Let's find your first gift.", "Найдём ваш первый подарок."))
-                    .font(.giftedDisplay(32, weight: .bold))
+                    .font(.giftedDisplay(26, weight: .bold))
                     .foregroundStyle(Palette.espresso)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)

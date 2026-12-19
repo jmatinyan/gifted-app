@@ -197,7 +197,7 @@ private struct StepTitle: View {
 
     var body: some View {
         Text(text)
-            .font(.giftedDisplay(28, weight: .bold))
+            .font(.giftedDisplay(23, weight: .bold))
             .foregroundStyle(Palette.espresso)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
