@@ -38,17 +38,6 @@ struct AccountView: View {
                 Section {
                     if account.isSignedIn {
                         LabeledContent("Email", value: account.email ?? "")
-                        Button {
-                            Task { await sync.syncNow() }
-                        } label: {
-                            HStack {
-                                Text("Sync now")
-                                Spacer()
-                                if sync.isSyncing { ProgressView().controlSize(.small) }
-                            }
-                        }
-                        .disabled(sync.isSyncing)
-                        Button("Sign out", role: .destructive) { account.signOut() }
                     } else {
                         SignInPanel(
                             title: "Keep your gifts safe",
@@ -60,21 +49,17 @@ struct AccountView: View {
                 } header: {
                     Text("Sign in")
                 } footer: {
-                    if account.isSignedIn {
-                        if let problem = sync.problem {
-                            Text(problem).foregroundStyle(Palette.deepPink)
-                        } else if let lastSynced = sync.lastSynced {
-                            let synced = lastSynced.formatted(.relative(presentation: .named))
-                            Text("Last synced \(synced).")
-                        } else {
-                            Text("Your people and receipts sync to your account.")
-                        }
+                    // Syncing happens on its own, so this only speaks up when it fails.
+                    if account.isSignedIn, let problem = sync.problem {
+                        Text(problem).foregroundStyle(Palette.deepPink)
                     }
                 }
 
                 Section {
-                    LabeledContent("People", value: "\(store.people.count)")
-                    LabeledContent("Saved receipts", value: "\(store.savedReceipts.count)")
+                    if account.isSignedIn {
+                        Button("Sign out") { account.signOut() }
+                            .foregroundStyle(Palette.espresso)
+                    }
                     Button {
                         confirmDelete = true
                     } label: {
@@ -86,15 +71,9 @@ struct AccountView: View {
                     }
                     .foregroundStyle(.red)
                     .disabled(isDeleting)
-                } header: {
-                    Text("Your data")
                 } footer: {
                     if let deleteProblem {
                         Text(deleteProblem).foregroundStyle(Palette.deepPink)
-                    } else if account.isSignedIn {
-                        Text("Kept on this phone and in your account, so it follows you to a new phone.")
-                    } else {
-                        Text("Kept on this phone only. Sign in to keep a copy in your account.")
                     }
                 }
             }
