@@ -73,11 +73,10 @@ struct PrintingSheet: View {
 
     private func fetch() async {
         if case .ready = phase { return }
-        let usesMac = ServerSettings.shared.useMacServer
-        // The online server needs a sign-in, so printing waits until there is one.
-        guard usesMac || account.isSignedIn else { return }
+        // The server needs a sign-in, so printing waits until there is one.
+        guard account.isSignedIn else { return }
         do {
-            let token = usesMac ? nil : try await account.accessToken()
+            let token = try await account.accessToken()
             let response = try await GiftClient(accessToken: token).picks(for: job.request)
             let receipt = store.makeReceipt(request: job.request, response: response, personID: job.personID)
             phase = .ready(receipt.id)

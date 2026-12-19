@@ -6,7 +6,7 @@ The repo has three parts:
 
 - **`ios/`** is the SwiftUI app (iOS 17 and up).
 - **`supabase/`** holds the online server: the `gift-picks` Edge Function, which checks the person is signed in, caps receipts at 25 a day per person, and asks the Claude API for ideas. The app uses it by default.
-- **`server/`** is the same gift finder as a small Node server, for testing on your Mac. The API key lives on the server, never in the app.
+- **`server/`** is the older Node version of the same gift finder. The app no longer uses it, and it stays only for reference. The API key lives on the server, never in the app.
 
 ## The online server
 
@@ -14,11 +14,11 @@ The app calls `https://<project>.supabase.co/functions/v1/gift-picks` with the s
 
 - `ANTHROPIC_API_KEY`: a key from platform.claude.com.
 
-Optional: `GIFT_DAILY_LIMIT` changes the 25-a-day cap. In the app, **Account > Server > Test connection** says whether the key is set.
+Optional: `GIFT_DAILY_LIMIT` changes the 25-a-day cap.
 
-## Run it on your Mac (testing)
+## The old Mac server (reference only)
 
-In the app, turn on **Account > Server > Use my Mac's server** to use the Node server below instead of the online one.
+The steps below run the Node version on a Mac. The app doesn't call it anymore.
 
 You need a Mac with Xcode 16 or newer and Node 20 or newer.
 
@@ -51,25 +51,21 @@ Check it at http://localhost:8787/health. It should say `{"ok":true}`.
 
 When it starts, the server prints the addresses to use: `localhost` for the Simulator, and your Mac's Wi-Fi address for a real iPhone. Leave this Terminal window open while you use the app. If you press Print and see "can't sign in to Claude yet", run `ant auth login` in the `server` folder (or set `ANTHROPIC_API_KEY` in `.env`) and start the server again.
 
-### 2. Run the app
+## Run the app
 
 1. Open `ios/Gifted.xcodeproj` in Xcode.
-2. Pick an iPhone simulator and press Run.
-3. In the app, tap the round account button at the top of the Gift screen. Under **Server**, set the token to the same `APP_TOKEN` from `server/.env`, then tap **Test connection**.
+2. Pick an iPhone simulator and press Run. It talks to the online server, so nothing else needs to be running.
 
 To run it on your own iPhone:
 
-1. Click the Gifted target, open **Signing & Capabilities**, and pick your team. A free Apple ID works.
+1. Click the Gifted target, open **Signing & Capabilities**, and pick your team.
 2. Plug in the phone, pick it in Xcode and press Run.
-3. In the app's account screen, set **Server > Address** to the iPhone address the server printed, like `http://192.168.1.20:8787`, and tap **Test connection**. The phone and the Mac need to be on the same Wi-Fi. Allow GIFTED to find devices on your local network when the phone asks.
-
-The starting address and token also live in `ios/Gifted/App/Config.swift`.
 
 ## What's in the app
 
 - **Welcome:** Tag waves hello. The nav bar shows up once you start.
 - **Gift:** the home screen, then the Ask questions in 3 steps (who and who they are to you, the occasion, then the vibe, budget and optional details), then the printed receipt. Sign-in comes while the receipt prints.
-- **Account:** your name, sign-in with Apple, Google or email, syncing, the server address and token with a connection test, and a button to delete all your data.
+- **Account:** your name, language, sign-in with Apple, Google or email, syncing, and a button to delete all your data.
 - **Saved:** receipts you kept.
 - **Nearby:** a map of shops for a pick, or for quick categories like florists and bookstores.
 - **People:** birthdays and big days in order, each person's page, and their saved receipts. Add people by hand or from Contacts (birthdays come along). Press and hold someone to edit or delete them.

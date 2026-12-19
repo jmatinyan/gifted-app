@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Your account: your name, sign-in, the server the app talks to, and your data.
+/// Your account: your name, language, sign-in and your data.
 struct AccountView: View {
     @Environment(Account.self) private var account
     @Environment(GiftedStore.self) private var store
@@ -8,19 +8,10 @@ struct AccountView: View {
     @Environment(CloudSync.self) private var sync
     @Environment(\.dismiss) private var dismiss
 
-    @State private var server = ServerSettings.shared
     @State private var language = LanguageSettings.shared
-    @State private var testState = TestState.idle
     @State private var confirmDelete = false
     @State private var isDeleting = false
     @State private var deleteProblem: String?
-
-    private enum TestState: Equatable {
-        case idle
-        case testing
-        case passed
-        case failed(String)
-    }
 
     var body: some View {
         @Bindable var account = account
@@ -91,57 +82,6 @@ struct AccountView: View {
                         }
                     }
                 }
-
-                Section {
-                    Toggle(L("Use my Mac's server", "Сервер на моём Mac"), isOn: $server.useMacServer)
-                        .tint(Palette.pink)
-                    if server.useMacServer {
-                        LabeledContent(L("Address", "Адрес")) {
-                            TextField("http://localhost:8787", text: $server.address)
-                                .multilineTextAlignment(.trailing)
-                                .keyboardType(.URL)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                        }
-                        LabeledContent(L("Token", "Токен")) {
-                            SecureField("APP_TOKEN", text: $server.token)
-                                .multilineTextAlignment(.trailing)
-                                .textInputAutocapitalization(.never)
-                                .autocorrectionDisabled()
-                        }
-                    }
-                    Button {
-                        Task { await testConnection() }
-                    } label: {
-                        HStack {
-                            Text(L("Test connection", "Проверить связь"))
-                            Spacer()
-                            testBadge
-                        }
-                    }
-                    .disabled(testState == .testing)
-                    Button(L("Use the starting values", "Вернуть начальные значения")) {
-                        server.resetToDefaults()
-                        testState = .idle
-                    }
-                    .foregroundStyle(Palette.ink)
-                } header: {
-                    Text(L("Server", "Сервер"))
-                } footer: {
-                    switch testState {
-                    case .failed(let message): Text(message).foregroundStyle(Palette.deepPink)
-                    case .passed: Text(L("Connected. Printing will work.", "Связь есть. Печать будет работать."))
-                    default:
-                        if server.useMacServer {
-                            Text(L("For testing. In the Simulator use http://localhost:8787. On your iPhone, use the address the server prints on your Mac, on the same Wi-Fi.", "Для проверки. В симуляторе используйте http://localhost:8787. На iPhone используйте адрес, который сервер показывает на Mac, в той же сети Wi-Fi."))
-                        } else {
-                            Text(L("GIFTED uses its online server. Nothing to set up.", "GIFTED использует свой онлайн-сервер. Настраивать ничего не нужно."))
-                        }
-                    }
-                }
-                .onChange(of: server.useMacServer) { _, _ in testState = .idle }
-                .onChange(of: server.address) { _, _ in testState = .idle }
-                .onChange(of: server.token) { _, _ in testState = .idle }
 
                 Section {
                     LabeledContent(L("People", "Люди"), value: "\(store.people.count)")
@@ -219,25 +159,5 @@ struct AccountView: View {
         isDeleting = false
         router.backToGiftHome()
         dismiss()
-    }
-
-    @ViewBuilder
-    private var testBadge: some View {
-        switch testState {
-        case .idle: EmptyView()
-        case .testing: ProgressView().controlSize(.small)
-        case .passed: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-        case .failed: Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Palette.deepPink)
-        }
-    }
-
-    private func testConnection() async {
-        testState = .testing
-        do {
-            try await GiftClient().ping()
-            testState = .passed
-        } catch {
-            testState = .failed((error as? LocalizedError)?.errorDescription ?? L("That didn't work. Check the address.", "Не получилось. Проверьте адрес."))
-        }
     }
 }
