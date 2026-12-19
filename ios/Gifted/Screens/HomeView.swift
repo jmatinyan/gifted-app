@@ -267,23 +267,22 @@ private struct WelcomeView: View {
 
     private var content: some View {
         VStack(spacing: 20) {
-            Spacer(minLength: 12)
-            TagView(pose: .waving, height: 170)
-            // The room goes between Tag and the words, so the words sit just above the buttons.
+            Spacer(minLength: 8)
+            WelcomeReceipt()
+            // The room goes between the receipt and the words, so the words sit just above the buttons.
             Spacer(minLength: 20)
-            VStack(spacing: 8) {
-                Text("GIFTED")
-                    .font(.giftedDisplay(40, weight: .bold))
-                    .tracking(3)
-                Text(L("Let's find your first gift", "Найдём ваш первый подарок"))
-                    .font(.giftedDisplay(22, weight: .medium))
-                Text(L("Tell me who it's for and I'll print five ideas on a receipt.", "Расскажите, для кого подарок, и я напечатаю пять идей на чеке."))
+            VStack(alignment: .leading, spacing: 12) {
+                Text(L("Let's find your first gift.", "Найдём ваш первый подарок."))
+                    .font(.giftedDisplay(32, weight: .bold))
+                    .foregroundStyle(Palette.espresso)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                Text(L("Tell GIFTED who it's for, the occasion and the vibe. It prints five ideas and shows which shops nearby have them.", "Расскажите GIFTED, для кого подарок, какой повод и стиль. Он напечатает пять идей и покажет, в каких магазинах рядом они есть."))
                     .font(.giftedText(16))
                     .foregroundStyle(Palette.ink)
-                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            .foregroundStyle(Palette.espresso)
-            .padding(.top, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.bottom, 8)
             VStack(spacing: 12) {
                 Button(L("Start my first gift", "Начать первый подарок")) {
