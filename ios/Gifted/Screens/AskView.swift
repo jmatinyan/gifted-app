@@ -32,16 +32,16 @@ struct AskView: View {
                     VStack(alignment: .leading, spacing: 28) {
                         switch step {
                         case 1:
-                            StepTitle(text: "Who's the gift for?")
+                            StepTitle(text: L("Who's the gift for?", "Для кого подарок?"))
                             NameSection(form: form, focused: $focused)
                                 .id(AskField.name)
                             RelationshipSection(form: form)
                             AgeSection(form: form)
                         case 2:
-                            StepTitle(text: "What's the occasion?")
+                            StepTitle(text: L("What's the occasion?", "Какой повод?"))
                             OccasionSection(form: form, focused: $focused)
                         default:
-                            StepTitle(text: "Pick a vibe and a budget")
+                            StepTitle(text: L("Pick a vibe and a budget", "Выберите стиль и бюджет"))
                             VibeSection(form: form)
                             BudgetSection(form: form)
                             DetailsSection(form: form, isOpen: $showDetails, focused: $focused)
@@ -72,7 +72,7 @@ struct AskView: View {
             }
 
             StepFooter(
-                title: step < stepCount ? "Next" : "Print my 5 picks",
+                title: step < stepCount ? L("Next", "Далее") : L("Print my 5 picks", "Напечатать 5 идей"),
                 hint: hint,
                 isEnabled: canContinue,
                 action: goForward
@@ -82,7 +82,7 @@ struct AskView: View {
         .toolbar {
             ToolbarItemGroup(placement: .keyboard) {
                 Spacer()
-                Button("Done") { focused = nil }
+                Button(L("Done", "Готово")) { focused = nil }
                     .fontWeight(.semibold)
             }
         }
@@ -110,15 +110,15 @@ struct AskView: View {
         guard !canContinue else { return nil }
         switch step {
         case 1:
-            return "Add their name to go on."
+            return L("Add their name to go on.", "Добавьте имя, чтобы продолжить.")
         case 2:
             return form.occasion == "Other"
-                ? "Type the occasion to go on."
-                : "Pick an occasion to go on."
+                ? L("Type the occasion to go on.", "Напишите повод, чтобы продолжить.")
+                : L("Pick an occasion to go on.", "Выберите повод, чтобы продолжить.")
         default:
             return form.trimmedName.isEmpty
-                ? "Add their name to print."
-                : "Pick an occasion to print."
+                ? L("Add their name to print.", "Добавьте имя, чтобы напечатать.")
+                : L("Pick an occasion to print.", "Выберите повод, чтобы напечатать.")
         }
     }
 
@@ -161,7 +161,7 @@ private struct StepHeader: View {
     var body: some View {
         VStack(spacing: 6) {
             ZStack {
-                Text("Step \(step) of \(count)")
+                Text(L("Step \(step) of \(count)", "Шаг \(step) из \(count)"))
                     .font(.giftedMono(13))
                     .foregroundStyle(Palette.ink)
                 HStack {
@@ -174,7 +174,7 @@ private struct StepHeader: View {
                     }
                     .buttonStyle(.plain)
                     .padding(.leading, -12)
-                    .accessibilityLabel("Back")
+                    .accessibilityLabel(L("Back", "Назад"))
                     Spacer()
                 }
             }
@@ -267,10 +267,10 @@ private struct ChoiceStubs: View {
                 Button {
                     pick(option)
                 } label: {
-                    TicketStub(number: nil, label: option, isOn: isOn(option))
+                    TicketStub(number: nil, label: Words.show(option), isOn: isOn(option))
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(option)
+                .accessibilityLabel(Words.show(option))
                 .accessibilityAddTraits(isOn(option) ? .isSelected : [])
             }
         }
@@ -282,8 +282,8 @@ private struct NameSection: View {
     var focused: FocusState<AskField?>.Binding
 
     var body: some View {
-        AskSection(title: "Their name", swatch: Palette.swatchWho) {
-            TextField("Their name", text: $form.name)
+        AskSection(title: L("Their name", "Имя"), swatch: Palette.swatchWho) {
+            TextField(L("Their name", "Имя"), text: $form.name)
                 .font(.giftedText(17))
                 .foregroundStyle(Palette.espresso)
                 .textContentType(.name)
@@ -304,7 +304,7 @@ private struct RelationshipSection: View {
     @Bindable var form: AskForm
 
     var body: some View {
-        AskSection(title: "Who they are to you", swatch: Palette.swatchRelationship) {
+        AskSection(title: L("Who they are to you", "Кем приходится вам"), swatch: Palette.swatchRelationship) {
             ChoiceStubs(options: GiftOptions.relationships, isOn: { form.relationship == $0 }) { option in
                 form.relationship = form.relationship == option ? nil : option
             }
@@ -316,12 +316,12 @@ private struct AgeSection: View {
     @Bindable var form: AskForm
 
     var body: some View {
-        AskSection(title: "Their age", swatch: Palette.swatchAge, trailing: form.ageSet ? Fmt.age(Int(form.age)) : "Optional") {
+        AskSection(title: L("Their age", "Возраст"), swatch: Palette.swatchAge, trailing: form.ageSet ? Fmt.age(Int(form.age)) : L("Optional", "По желанию")) {
             Slider(value: $form.age, in: 0...100, step: 1, onEditingChanged: { editing in
                 if editing { form.ageSet = true }
             })
             .tint(Palette.espresso)
-            .accessibilityValue(form.ageSet ? Fmt.age(Int(form.age)) : "Not set")
+            .accessibilityValue(form.ageSet ? Fmt.age(Int(form.age)) : L("Not set", "Не выбрано"))
         }
     }
 }
@@ -345,7 +345,7 @@ private struct OccasionSection: View {
                     .onSubmit { focused.wrappedValue = nil }
                     .focused(focused, equals: .other)
                     .id(AskField.other)
-                    .accessibilityLabel("Other occasion")
+                    .accessibilityLabel(L("Other occasion", "Другой повод"))
                     .padding(.horizontal, 14)
                     .frame(minHeight: 48)
                     .background(Palette.paper, in: RoundedRectangle(cornerRadius: 10))
@@ -355,14 +355,14 @@ private struct OccasionSection: View {
             VStack(alignment: .leading, spacing: 8) {
                 DashedRule()
                 Toggle(isOn: $form.hasDate.animation()) {
-                    Text("Add the date")
+                    Text(L("Add the date", "Добавить дату"))
                         .font(.giftedText(16))
                         .foregroundStyle(Palette.espresso)
                 }
                 .tint(Palette.pink)
                 .frame(minHeight: 44)
                 if form.hasDate {
-                    DatePicker("Date", selection: $form.date, displayedComponents: .date)
+                    DatePicker(L("Date", "Дата"), selection: $form.date, displayedComponents: .date)
                         .font(.giftedText(15))
                         .foregroundStyle(Palette.espresso)
                 }
@@ -375,7 +375,7 @@ private struct VibeSection: View {
     @Bindable var form: AskForm
 
     var body: some View {
-        AskSection(title: "Vibe", swatch: Palette.swatchVibe, trailing: "\(form.vibes.count) of \(GiftOptions.maxVibes)") {
+        AskSection(title: L("Vibe", "Стиль"), swatch: Palette.swatchVibe, trailing: L("\(form.vibes.count) of \(GiftOptions.maxVibes)", "\(form.vibes.count) из \(GiftOptions.maxVibes)")) {
             ChoiceStubs(options: GiftOptions.vibes, isOn: { form.vibes.contains($0) }) { option in
                 form.toggleVibe(option)
             }
@@ -387,7 +387,7 @@ private struct BudgetSection: View {
     @Bindable var form: AskForm
 
     var body: some View {
-        AskSection(title: "Budget", swatch: Palette.swatchBudget, trailing: Fmt.budget(Int(form.budget))) {
+        AskSection(title: L("Budget", "Бюджет"), swatch: Palette.swatchBudget, trailing: Fmt.budget(Int(form.budget))) {
             Slider(value: $form.budget, in: GiftOptions.budgetRange, step: GiftOptions.budgetStep)
                 .tint(Palette.espresso)
                 .accessibilityValue(Fmt.budget(Int(form.budget)))
@@ -409,11 +409,11 @@ private struct DetailsSection: View {
                 if isOpen { focused.wrappedValue = .details }
             } label: {
                 HStack {
-                    Text("Add more details")
+                    Text(L("Add more details", "Добавить детали"))
                         .font(.giftedText(16))
                         .foregroundStyle(Palette.espresso)
                     Spacer()
-                    Text(isOpen ? "Hide" : "Optional")
+                    Text(isOpen ? L("Hide", "Скрыть") : L("Optional", "По желанию"))
                         .font(.giftedMono(13))
                         .foregroundStyle(Palette.ink)
                 }
@@ -424,7 +424,7 @@ private struct DetailsSection: View {
             .accessibilityAddTraits(isOpen ? .isSelected : [])
 
             if isOpen {
-                TextField("What do they love? Anything they've wanted lately?", text: $form.details, axis: .vertical)
+                TextField(L("What do they love? Anything they've wanted lately?", "Что они любят? Чего им давно хотелось?"), text: $form.details, axis: .vertical)
                     .lineLimit(3...6)
                     .font(.giftedText(16))
                     .focused(focused, equals: .details)

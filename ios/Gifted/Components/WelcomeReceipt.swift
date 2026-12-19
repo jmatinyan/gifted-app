@@ -3,9 +3,9 @@ import SwiftUI
 /// The sample receipt on the welcome page, tilted a little, with Tag peeking over the top.
 struct WelcomeReceipt: View {
     private let lines: [(String, String)] = [
-        ("Pour-over kit", "$38"),
-        ("Trailing pothos", "$29"),
-        ("Cedar candle", "$32"),
+        (L("Pour-over kit", "Набор для пуровера"), "$38"),
+        (L("Trailing pothos", "Ампельный потос"), "$29"),
+        (L("Cedar candle", "Кедровая свеча"), "$32"),
     ]
 
     var body: some View {
@@ -13,7 +13,7 @@ struct WelcomeReceipt: View {
             Text("Gifted")
                 .font(.giftedDisplay(30, weight: .bold))
                 .foregroundStyle(Palette.espresso)
-            Text("Gift receipt no. 0001")
+            Text(L("Gift receipt no. 0001", "Подарочный чек № 0001"))
                 .font(.giftedMono(12))
                 .foregroundStyle(Palette.ink)
                 .padding(.top, 2)
@@ -35,9 +35,9 @@ struct WelcomeReceipt: View {
             DashedRule().padding(.vertical, 12)
 
             HStack {
-                Text("For Julia")
+                Text(L("For Julia", "Для Джулии"))
                 Spacer(minLength: 8)
-                Text("Graduation")
+                Text(Words.show("Graduation"))
             }
             .font(.giftedMono(13, weight: .medium))
             .foregroundStyle(Palette.espresso)
@@ -62,7 +62,7 @@ struct WelcomeReceipt: View {
         .shadow(color: Palette.espresso.opacity(0.12), radius: 12, y: 8)
         .padding(.top, 64)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("A sample gift receipt, with Tag waving hello")
+        .accessibilityLabel(L("A sample gift receipt, with Tag waving hello", "Пример подарочного чека, Таг машет рукой"))
     }
 }
 

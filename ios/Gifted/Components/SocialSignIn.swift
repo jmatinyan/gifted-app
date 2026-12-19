@@ -27,7 +27,7 @@ struct SocialSignIn: View {
             Button(action: google) {
                 HStack(spacing: 10) {
                     GoogleMark()
-                    Text("Continue with Google")
+                    Text(L("Continue with Google", "Войти через Google"))
                 }
             }
             .buttonStyle(.giftedSecondary)
@@ -49,14 +49,14 @@ struct SocialSignIn: View {
         switch result {
         case .failure(let error):
             if (error as? ASAuthorizationError)?.code == .canceled { return }
-            problem = "Apple sign-in didn't finish. Try again."
+            problem = L("Apple sign-in didn't finish. Try again.", "Вход через Apple не завершился. Попробуйте снова.")
         case .success(let authorization):
             guard
                 let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
                 let tokenData = credential.identityToken,
                 let token = String(data: tokenData, encoding: .utf8)
             else {
-                problem = "Apple didn't send what GIFTED needs. Try again."
+                problem = L("Apple didn't send what GIFTED needs. Try again.", "Apple не прислал нужные данные. Попробуйте снова.")
                 return
             }
             let plain = AppleNonce.current
@@ -78,7 +78,7 @@ struct SocialSignIn: View {
                 try await work()
             } catch is CancellationError {
             } catch {
-                problem = (error as? LocalizedError)?.errorDescription ?? "That didn't work. Try again."
+                problem = (error as? LocalizedError)?.errorDescription ?? L("That didn't work. Try again.", "Не получилось. Попробуйте снова.")
             }
             isWorking = false
         }

@@ -22,8 +22,8 @@ struct HomeView: View {
     }
 
     private var greeting: String {
-        if let name = account.firstName { return "Hi, \(name)" }
-        return "Hi there"
+        if let name = account.firstName { return L("Hi, \(name)", "Привет, \(name)") }
+        return L("Hi there", "Привет")
     }
 
     private var accountButton: some View {
@@ -47,7 +47,7 @@ struct HomeView: View {
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Account")
+        .accessibilityLabel(L("Account", "Аккаунт"))
     }
 
     private var home: some View {
@@ -56,21 +56,22 @@ struct HomeView: View {
                 HStack {
                     GiftedHeader()
                     Spacer()
+                    LanguageButton()
                     accountButton
                 }
 
-                ScreenTitle(title: greeting, subtitle: "Who are we finding a gift for?")
+                ScreenTitle(title: greeting, subtitle: L("Who are we finding a gift for?", "Для кого ищем подарок?"))
 
                 peopleRow
 
                 VStack(alignment: .leading, spacing: 12) {
-                    SectionLabel(title: "Occasions", swatch: Palette.swatchOccasion)
+                    SectionLabel(title: L("Occasions", "Поводы"), swatch: Palette.swatchOccasion)
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 10)], spacing: 10) {
                         ForEach(GiftOptions.occasions.filter { $0 != "Other" }, id: \.self) { occasion in
                             Button {
                                 router.startGift(occasion: occasion)
                             } label: {
-                                Text(occasion)
+                                Text(Words.show(occasion))
                                     .font(.giftedMono(13))
                                     .foregroundStyle(Palette.espresso)
                                     .lineLimit(2)
@@ -88,7 +89,7 @@ struct HomeView: View {
                 let upcoming = store.upcoming(limit: 3)
                 if !upcoming.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
-                        SectionLabel(title: "Coming up", swatch: Palette.swatchAge)
+                        SectionLabel(title: L("Coming up", "Скоро"), swatch: Palette.swatchAge)
                         ForEach(upcoming, id: \.person.id) { item in
                             Button {
                                 router.startGift(personID: item.person.id, occasion: item.person.occasion)
@@ -99,7 +100,7 @@ struct HomeView: View {
                                         VStack(alignment: .leading, spacing: 2) {
                                             Text(item.person.name)
                                                 .font(.giftedText(16, weight: .semibold))
-                                            Text(item.person.occasion ?? "Special day")
+                                            Text(item.person.occasion.map(Words.show) ?? L("Special day", "Особый день"))
                                                 .font(.giftedText(13))
                                                 .foregroundStyle(Palette.ink)
                                         }
@@ -119,8 +120,8 @@ struct HomeView: View {
                 let saved = store.savedReceipts.prefix(3)
                 if !saved.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
-                        SectionLabel(title: "Saved receipts", swatch: Palette.swatchBudget) {
-                            Button("See all") { router.tab = .saved }
+                        SectionLabel(title: L("Saved receipts", "Сохранённые чеки"), swatch: Palette.swatchBudget) {
+                            Button(L("See all", "Все")) { router.tab = .saved }
                                 .font(.giftedText(14, weight: .medium))
                                 .foregroundStyle(Palette.ink)
                         }
@@ -153,7 +154,7 @@ struct HomeView: View {
                             .foregroundStyle(Palette.espresso)
                             .frame(width: 56, height: 56)
                             .background(Palette.pink, in: Circle())
-                        Text("Someone new")
+                        Text(L("Someone new", "Кто-то новый"))
                             .font(.giftedText(12, weight: .medium))
                             .foregroundStyle(Palette.espresso)
                     }
@@ -174,7 +175,7 @@ struct HomeView: View {
                         .frame(width: 64)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("Find a gift for \(person.name)")
+                    .accessibilityLabel(L("Find a gift for \(person.name)", "Найти подарок для \(person.name)"))
                 }
             }
             .padding(.vertical, 2)
@@ -192,9 +193,9 @@ struct ReceiptRow: View {
         PaperCard {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Five picks for \(name)")
+                    Text(L("Five picks for \(name)", "Пять идей для \(name)"))
                         .font(.giftedDisplay(17))
-                    Text("\(receipt.request.occasion) · \(Fmt.budget(receipt.request.budgetMax))")
+                    Text("\(Words.show(receipt.request.occasion)) · \(Fmt.budget(receipt.request.budgetMax))")
                         .font(.giftedText(13))
                         .foregroundStyle(Palette.ink)
                     Text(receipt.picks.prefix(3).map(\.title).joined(separator: ", "))
@@ -231,12 +232,15 @@ private struct WelcomeView: View {
             content
             ScrollView { content.padding(.vertical, 8) }
         }
+        .overlay(alignment: .topTrailing) {
+            LanguageButton().padding(.trailing, 16).padding(.top, 4)
+        }
         .sheet(isPresented: $showSignIn) {
             // Scrolls, so the email box you're typing in stays above the keyboard.
             ScrollView {
                 VStack(spacing: 16) {
-                    SignInPanel(title: "Welcome back", subtitle: "Sign in to pick up where you left off.")
-                    Button("Keep going without signing in") {
+                    SignInPanel(title: L("Welcome back", "С возвращением"), subtitle: L("Sign in to pick up where you left off.", "Войдите, чтобы продолжить с того же места."))
+                    Button(L("Keep going without signing in", "Продолжить без входа")) {
                         showSignIn = false
                         store.finishOnboarding()
                     }
@@ -268,13 +272,13 @@ private struct WelcomeView: View {
             // The room goes between the receipt and the words, so the words sit just above the buttons.
             Spacer(minLength: 20)
             VStack(alignment: .center, spacing: 12) {
-                Text("Let's find your first gift.")
+                Text(L("Let's find your first gift.", "Найдём ваш первый подарок."))
                     .font(.giftedDisplay(32, weight: .bold))
                     .foregroundStyle(Palette.espresso)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
-                Text("Tell me who it's for and I'll print five ideas on a receipt.")
+                Text(L("Tell me who it's for and I'll print five ideas on a receipt.", "Расскажите, для кого подарок, и я напечатаю пять идей на чеке."))
                     .font(.giftedText(16))
                     .foregroundStyle(Palette.ink)
                     .multilineTextAlignment(.center)
@@ -283,13 +287,13 @@ private struct WelcomeView: View {
             .frame(maxWidth: .infinity, alignment: .center)
             .padding(.bottom, 8)
             VStack(spacing: 12) {
-                Button("Start my first gift") {
+                Button(L("Start my first gift", "Начать первый подарок")) {
                     store.finishOnboarding()
                     router.startGift()
                 }
                 .buttonStyle(.giftedPrimary)
 
-                Button("I already have an account") { showSignIn = true }
+                Button(L("I already have an account", "У меня уже есть аккаунт")) { showSignIn = true }
                     .buttonStyle(.giftedSecondary)
             }
         }

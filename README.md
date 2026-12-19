@@ -65,7 +65,7 @@ To run it on your own iPhone:
 
 - **Welcome:** Tag waves hello. The nav bar shows up once you start.
 - **Gift:** the home screen, then the Ask questions in 3 steps (who and who they are to you, the occasion, then the vibe, budget and optional details), then the printed receipt. Sign-in comes while the receipt prints.
-- **Account:** your name, sign-in with Apple, Google or email, syncing, and a button to delete all your data.
+- **Account:** your name, language, sign-in with Apple, Google or email, syncing, and a button to delete all your data.
 - **Saved:** receipts you kept.
 - **Nearby:** a map of shops for a pick, or for quick categories like florists and bookstores.
 - **People:** birthdays and big days in order, each person's page, and their saved receipts. Add people by hand or from Contacts (birthdays come along). Press and hold someone to edit or delete them.

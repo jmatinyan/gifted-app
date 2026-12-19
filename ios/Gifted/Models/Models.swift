@@ -52,6 +52,8 @@ struct GiftRequest: Codable, Hashable {
     var budgetMax: Int
     var details: String?
     var avoid: [String] = []
+    /// "en" or "ru". Set when the request is sent, so the picks come back in the app's language.
+    var language: String?
 }
 
 /// One line on the receipt.

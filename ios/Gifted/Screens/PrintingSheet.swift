@@ -24,7 +24,7 @@ struct PrintingSheet: View {
             VStack(spacing: 20) {
                 HStack {
                     Spacer()
-                    CloseButton(label: "Cancel") { router.printJob = nil }
+                    CloseButton(label: L("Cancel", "Отмена")) { router.printJob = nil }
                 }
                 .padding(.top, 4)
 
@@ -38,7 +38,7 @@ struct PrintingSheet: View {
                             .font(.giftedText(16))
                             .foregroundStyle(Palette.espresso)
                             .multilineTextAlignment(.center)
-                        Button("Try again") {
+                        Button(L("Try again", "Попробовать снова")) {
                             phase = .printing
                             attempt += 1
                         }
@@ -48,7 +48,7 @@ struct PrintingSheet: View {
                 }
 
                 if !isFailed && !account.isSignedIn {
-                    SignInPanel(title: "Sign in to see your ideas", subtitle: nil)
+                    SignInPanel(title: L("Sign in to see your ideas", "Войдите, чтобы увидеть идеи"), subtitle: nil)
                 }
 
                 Spacer(minLength: 0)
@@ -111,7 +111,7 @@ private struct PrinterAnimation: View {
                 .fill(Palette.espresso)
                 .frame(width: 200, height: 10)
             VStack(alignment: .leading, spacing: 8) {
-                Text("PRINTING FOR \(name.uppercased())")
+                Text(L("PRINTING FOR \(name.uppercased())", "ПЕЧАТАЮ ДЛЯ: \(name.uppercased())"))
                     .font(.giftedMono(12, weight: .semibold))
                 ForEach(0..<4, id: \.self) { i in
                     RoundedRectangle(cornerRadius: 2)
@@ -126,13 +126,13 @@ private struct PrinterAnimation: View {
             .background(Palette.paper, in: ReceiptShape(tooth: 8, zigzagTop: false))
             .animation(.easeInOut(duration: 1.6).repeatForever(autoreverses: true), value: feed)
 
-            Text(isDone ? "Your picks are ready" : "Finding five good ideas…")
+            Text(isDone ? L("Your picks are ready", "Идеи готовы") : L("Finding five good ideas…", "Ищу пять хороших идей…"))
                 .font(.giftedDisplay(20, weight: .medium))
                 .foregroundStyle(Palette.espresso)
                 .padding(.top, 20)
         }
         .onAppear { feed = true }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(isDone ? "Your picks are ready" : "Printing gift ideas for \(name)")
+        .accessibilityLabel(isDone ? L("Your picks are ready", "Идеи готовы") : L("Printing gift ideas for \(name)", "Печатаю идеи подарков для \(name)"))
     }
 }
