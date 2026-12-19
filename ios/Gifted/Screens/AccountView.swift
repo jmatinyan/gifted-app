@@ -79,7 +79,7 @@ struct AccountView: View {
                         confirmDelete = true
                     } label: {
                         HStack {
-                            Text("Delete all my data")
+                            Text(account.isSignedIn ? "Delete my account and data" : "Delete all my data")
                             Spacer()
                             if isDeleting { ProgressView().controlSize(.small) }
                         }
@@ -110,7 +110,7 @@ struct AccountView: View {
                         .fontWeight(.semibold)
                 }
             }
-            .confirmationDialog("Delete all your data?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            .confirmationDialog(account.isSignedIn ? "Delete your account?" : "Delete all your data?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete everything", role: .destructive) {
                     Task { await deleteEverything() }
                 }
